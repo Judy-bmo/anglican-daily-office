@@ -8,6 +8,9 @@
   날 표제               대림 1주일 / 연중 10주일(6월 5일과 11일 사이의 주일)
   주기 표제(작은 지시문)  가해 · 나해 · 다해 · 주간 · 가, 나, 다해
   본문                  첫 줄만 들여쓰고 이어지는 줄은 판면 오른쪽까지 찬다
+
+날 이름과 주기 구성은 이 책에서 뽑고, 기도문 문구는 tools/source/collects.txt
+(서울교구 「성공회사목예식서」)를 따른다. 책에는 맺음말이 인쇄되어 있지 않다.
 """
 import sys, os, re, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +30,37 @@ NUMBERED = re.compile(r"^(\d)\)\s*")
 
 def is_cycle(t):
     return CYCLE.get(re.sub(r"\s*공통$", "", t).replace(" ", "").replace("가,나,다해", "가, 나, 다해"))
+
+
+WORDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source", "collects.txt")
+
+
+def apply_wording(collects):
+    """tools/source/collects.txt 의 문구로 기도문을 갈아 끼운다."""
+    if not os.path.exists(WORDING):
+        return 0
+    table, day = {}, None
+    for line in open(WORDING, encoding="utf-8"):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("# "):
+            continue
+        if line.startswith("#"):
+            day = line[1:].strip(); continue
+        cycle, _, text = line.partition("|")
+        table.setdefault(day, {}).setdefault(cycle, []).append(text)
+
+    n = 0
+    for c in collects:
+        rows = table.pop(c["day"], None)
+        if not rows:
+            continue
+        for cy in c["cycles"]:
+            texts = rows.get(cy["cycle"])
+            if texts:
+                cy["texts"] = texts; n += len(texts)
+    if table:
+        sys.exit(f"source/collects.txt 의 날을 찾지 못했습니다: {sorted(table)}")
+    return n
 
 
 def main():
@@ -113,11 +147,15 @@ def main():
         else:
             c["key"] = None
 
-    out = {"source": "대한성공회 기도서(2004) 41~84쪽 「주일 본기도」", "collects": collects}
+    replaced = apply_wording(collects)
+
+    out = {"source": "대한성공회 기도서(2004) 41~84쪽 「주일 본기도」. "
+                     "기도문 문구는 서울교구 「성공회사목예식서」를 따른다.",
+           "collects": collects}
     with open("public/data/collects.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 
-    print(f"본기도 {len(collects)}일치")
+    print(f"본기도 {len(collects)}일치 · 예식서 문구로 바꾼 기도문 {replaced}개")
     for c in collects:
         cy = ", ".join(f"{x['cycle']}({len(x['texts'])})" for x in c["cycles"])
         print(f"  {c['page']:3}쪽 [{c['season'] or '?':6}] {c['day'][:44]:46} {cy}")

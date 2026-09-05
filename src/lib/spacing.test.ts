@@ -72,6 +72,21 @@ describe('줄바꿈으로 갈라졌던 낱말', () => {
  * 여는 따옴표는 글자틀 안에서 오른쪽으로 쏠려 있어 공백이 뒤에 붙은 것처럼 잡힌다.
  * tools/extract.py 의 tidy() 가 걷어낸다.
  */
+/**
+ * 이 앱이 함께 싣는 공동번역 개정판은 「이집트」로 적는다(813회). 기도서 시편과
+ * 축일표만 「에집트」였던 것을 서울교구 「성공회사목예식서」를 따라 맞췄다.
+ */
+describe('책마다 다르던 표기', () => {
+  const 전부 = ['public/data/psalter.json', 'public/data/feasts.json',
+    'public/data/offices.json', 'public/data/canticles.json', 'public/data/collects.json']
+    .map((p) => readFileSync(p, 'utf8')).join('\n')
+
+  it('에집트가 남아 있지 않다', () => {
+    expect(전부).not.toContain('에집트')
+    expect(전부).toContain('이집트')
+  })
+})
+
 describe('문장부호 둘레 공백', () => {
   const 본문 = [
     'public/data/psalter.json', 'public/data/collects.json',

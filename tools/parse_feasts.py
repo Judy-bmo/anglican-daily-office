@@ -66,6 +66,26 @@ NAME_FIXES = {
         "베네딕트(몬테 카씨노의 수도원장, 서방 수도원의 교부, 550년경)",
 }
 
+# 이름의 문구는 서울교구 「성공회사목예식서」(book-of-prayer.imweb.me)를 따른다.
+# 그쪽이 「증거자」「시인」「탄생」처럼 책에 있는 말을 덜어낸 자리는 책을 따랐고,
+# 문구나 표기가 다른 자리만 옮겼다.
+WORDING = {
+    "거룩한 이름 예수": "거룩한 이름 예수(주의 할례)",
+    "대한성공회 최초의 한국인 수녀 이비비 서원일(1932)":
+        "대한성공회 최초의 한국인 수녀 이비비 종신 서원일(1932)",
+    "안토니오(에집트 은수자, 수도원장, 356년)":
+        "안토니오(이집트 은수자, 수도원장, 356년)",
+    "폴리캅(주교, 순교자, 스미르나, 156년경)": "폴리갑(주교, 순교자, 스미르나, 156년경)",
+    "디트리히 본회퍼(독일, 학자, 순교자, 1945년)":
+        "디트리히 본회퍼(독일학자, 순교자, 1945년)",
+    "라틴 문 앞의 성 요한 사도": "라틴 문 앞의 사도 성 요한",
+    "아씨시의 프란시스(수사, 부제, 작은 자들의 공동체 설립자, 1226년)":
+        "아씨시의 프란시스(수사, 부제, 작은 자들의 수도공동체 설립자, 1226년)",
+    "아빌라의 데레사(1592년)": "아빌라의 데레사(1582년)",   # 데레사는 1582년에 선종했다
+    "프란시스 사베리오(선교사, 동양 수호성인, 1552년)":
+        "프란시스 사베리오(선교사, 동양의 수호성인, 1552년)",
+}
+
 # 기도서 29쪽: 사도·복음사가 축일 등은 본문에서 주요축일로 규정한다.
 MAJOR_BY_TEXT = re.compile(
     r"사도|복음사가|죄없는 어린이|성\s*요셉|막달라 마리아|성\s*스테파노|성십자가|"
@@ -106,7 +126,9 @@ def main():
                         # 특정 날짜의 축일이 아니라 그 달의 안내문이다.
                         notes.append({"month": month, "text": t}); prev = None
                         continue
-                    name = NAME_FIXES.get(m.group(3).strip(), m.group(3).strip())
+                    name = m.group(3).strip()
+                    name = NAME_FIXES.get(name, name)
+                    name = WORDING.get(name, name)
                     rank = rank_of(row)
                     if rank == "feast" and MAJOR_BY_TEXT.search(name):
                         rank = "major"
@@ -119,11 +141,13 @@ def main():
                     # 이 책에서 줄이 넘어가는 자리는 언제나 괄호 안이므로,
                     # 앞 줄의 괄호가 닫히지 않았을 때만 이어붙인다.
                     if prev["name"].count("(") > prev["name"].count(")"):
-                        prev["name"] = NAME_FIXES.get(join_lines(prev["name"], t),
-                                                      join_lines(prev["name"], t))
+                        joined = join_lines(prev["name"], t)
+                        joined = NAME_FIXES.get(joined, joined)
+                        prev["name"] = WORDING.get(joined, joined)
                     else:
                         feasts.append({"month": prev["month"], "day": prev["day"],
-                                       "name": NAME_FIXES.get(t, t),
+                                       "name": WORDING.get(NAME_FIXES.get(t, t),
+                                                          NAME_FIXES.get(t, t)),
                                        "rank": rank_of(row), "page": pno})
                     continue
                 notes.append({"month": month, "text": t})

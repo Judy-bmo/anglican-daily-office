@@ -23,6 +23,33 @@ SECTION = re.compile(r"^[가-힣]{1,4}\s*$")
 PART = re.compile(r"^\((\d{1,2})\)$")
 
 
+WORDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source", "psalter.txt")
+
+
+def apply_wording(psalms):
+    """tools/source/psalter.txt 의 문구로 해당 절을 갈아 끼운다."""
+    if not os.path.exists(WORDING):
+        return 0
+    table = {}
+    for line in open(WORDING, encoding="utf-8"):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"):
+            continue
+        key, _, text = line.partition("|")
+        n, _, v = key.partition(":")
+        table[(int(n), v)] = text
+
+    n = 0
+    for p in psalms:
+        for verse in p["verses"]:
+            text = table.pop((p["number"], verse.get("n")), None)
+            if text is not None:
+                verse["text"] = text; n += 1
+    if table:
+        sys.exit(f"source/psalter.txt 의 절을 찾지 못했습니다: {sorted(table)}")
+    return n
+
+
 def main():
     psalms, cur, prev = [], None, None
     with pdfplumber.open(SRC) as pdf:
@@ -78,6 +105,9 @@ def main():
             p["gloria"] = g["text"]
         for v in p["verses"]:
             v.pop("_x", None)
+
+    replaced = apply_wording(psalms)
+
     json.dump({"source": "대한성공회 기도서(2004) 526~764쪽 「시편」",
                "note": "○=구절 중간 쉼, :=긴 구절 끊음, ¶=한 절을 두 절로 나눔",
                "psalms": psalms}, open("public/data/psalter.json", "w"), ensure_ascii=False, indent=1)
@@ -90,6 +120,7 @@ def main():
     print("누락:", missing or "없음", "| 중복:", dupes or "없음")
     print("영광송 없는 편:", [p["number"] for p in psalms if not p["gloria"]][:12])
     print("절 수 합계:", sum(len(p["verses"]) for p in psalms))
+    print("예식서 문구로 바꾼 절:", replaced)
 
 
 main()
