@@ -13,7 +13,8 @@ from joinwords import join as join_lines
 SRC = "TalkFile_성공회-기도서2004년-판 (1) (2).pdf"
 FIRST, LAST = 32, 38
 MONTH = re.compile(r"^(\d{1,2})\s*월\s*$")
-DAY = re.compile(r"^(\d{1,2})\s*(?:[-~]\s*(\d{1,2}))?\s*일\s*(.*)$")
+# 자간이 넓은 줄은 날짜가 「1 3 일」처럼 벌어져 나오므로 숫자 사이 공백을 허용한다.
+DAY = re.compile(r"^(\d\s*\d?)\s*(?:[-~]\s*(\d\s*\d?))?\s*일\s*(.*)$")
 NOTE = re.compile(r"^[*※]\s*(.+)$")
 FOOTER = re.compile(r"^교회력\s*\d{2}$|^\d{2}\s*교회력$|^\d{2}$")
 
@@ -54,6 +55,17 @@ def rows_of(page):
     return out
 
 
+# 자간이 고른 줄에서는 낱말 사이가 벌어지지 않아 붙어 나온다.
+# 「성무일과 송가표」 쪽의 joinwords.JOIN_OVERRIDE 와 같은 성격의 표다.
+NAME_FIXES = {
+    "성모수태고지": "성모 수태고지",
+    "성세례요한탄생": "성 세례 요한 탄생",
+    "사도성토마": "사도 성 토마",
+    "성십자가의 날": "성 십자가의 날",
+    "베네딕트(몬테카씨노의 수도원장, 서방 수도원의 교부, 550년경)":
+        "베네딕트(몬테 카씨노의 수도원장, 서방 수도원의 교부, 550년경)",
+}
+
 # 기도서 29쪽: 사도·복음사가 축일 등은 본문에서 주요축일로 규정한다.
 MAJOR_BY_TEXT = re.compile(
     r"사도|복음사가|죄없는 어린이|성\s*요셉|막달라 마리아|성\s*스테파노|성십자가|"
@@ -89,25 +101,30 @@ def main():
                     notes.append({"month": month, "text": m.group(1).strip()}); prev = None
                     continue
                 if m := DAY.match(t):
-                    name = m.group(3).strip()
+                    if m.group(2):
+                        # 「18-25일 사이에 오는 주일의 주간…」처럼 기간을 가리키는 줄은
+                        # 특정 날짜의 축일이 아니라 그 달의 안내문이다.
+                        notes.append({"month": month, "text": t}); prev = None
+                        continue
+                    name = NAME_FIXES.get(m.group(3).strip(), m.group(3).strip())
                     rank = rank_of(row)
                     if rank == "feast" and MAJOR_BY_TEXT.search(name):
                         rank = "major"
-                    f = {"month": month, "day": int(m.group(1)), "name": name,
-                         "rank": rank, "page": pno}
-                    if m.group(2):
-                        f["dayEnd"] = int(m.group(2))
+                    f = {"month": month, "day": int(m.group(1).replace(" ", "")),
+                         "name": name, "rank": rank, "page": pno}
                     feasts.append(f); prev = f
                     continue
                 if prev is not None and row["x0"] > 90:
-                    # 같은 날짜에 딸린 둘째 항목 또는 이어지는 줄.
-                    # 서체 등급이 다르면 언제나 별개 항목이다.
-                    different = rank_of(row) != prev["rank"]
-                    if different or (len(t) < 40 and not t.endswith(("다.", "다", ")"))):
-                        feasts.append({"month": prev["month"], "day": prev["day"], "name": t,
-                                       "rank": rank_of(row), "page": pno})
+                    # 날짜가 없는 줄은 같은 날짜의 둘째 항목이거나 앞 줄에서 넘어온 줄이다.
+                    # 이 책에서 줄이 넘어가는 자리는 언제나 괄호 안이므로,
+                    # 앞 줄의 괄호가 닫히지 않았을 때만 이어붙인다.
+                    if prev["name"].count("(") > prev["name"].count(")"):
+                        prev["name"] = NAME_FIXES.get(join_lines(prev["name"], t),
+                                                      join_lines(prev["name"], t))
                     else:
-                        prev["name"] = join_lines(prev["name"], t)
+                        feasts.append({"month": prev["month"], "day": prev["day"],
+                                       "name": NAME_FIXES.get(t, t),
+                                       "rank": rank_of(row), "page": pno})
                     continue
                 notes.append({"month": month, "text": t})
 

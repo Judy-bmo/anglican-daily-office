@@ -54,9 +54,35 @@ def _space_threshold(gaps):
     """
     if not gaps:
         return 0.12
-    rounded = [round(g, 2) for g in gaps]
-    base = max(set(rounded), key=rounded.count)
+    rounded = sorted(round(g, 2) for g in gaps)
+    # 어절이 많은 줄에서는 공백 쪽이 더 잦아 최빈값이 공백 간격이 되어 버린다.
+    # 글자 사이 간격은 언제나 좁은 쪽 무리이므로 아래쪽 절반에서 기준선을 찾는다.
+    lower = rounded[: max(1, (len(rounded) + 1) // 2)]
+    base = max(set(lower), key=lower.count)
     return base + 0.12
+
+
+# 이 PDF에는 공백 글리프(CID 1)가 실제로 찍혀 있다. 글자 사이 간격으로 만들어 낸
+# 공백과 겹쳐 두 칸이 되므로 줄을 만든 뒤 한 칸으로 모은다.
+#
+# 여는 따옴표 “ ‘ 는 글자틀 안에서 오른쪽으로 쏠려 있어, 간격만 보면 공백이
+# 따옴표 앞이 아니라 뒤에 있는 것처럼 잡힌다(「말합니다.“  혀는」). 따옴표를
+# 기준으로 바로잡는다.
+#
+# 인용을 마치는 「…라.”」는 마침표와 닫는 따옴표를 겹쳐 찍어 두 글자의 x좌표가
+# 포개진다. 그래서 왼쪽부터 읽으면 「…라“.」로 뒤집혀 나오므로 되돌린다.
+# 닫는 따옴표 뒤의 띄어쓰기는 조사인지 아닌지에 따라 달라지므로 그대로 둔다.
+_CLOSING = {"“": "”", "‘": "’"}
+
+
+def tidy(text):
+    text = re.sub(r"([“‘])([.,!?;:])",
+                  lambda m: m.group(2) + _CLOSING[m.group(1)], text)
+    text = re.sub(r"[ \u00a0]{2,}", " ", text)
+    text = re.sub(r"([“‘]) +", r"\1", text)
+    text = re.sub(r"(?<=\S)([“‘])(?=[^\s.,!?;:])", r" \1", text)
+    text = re.sub(r" +([”’])", r"\1", text)
+    return text.strip()
 
 
 def page_lines(page, y_tol=4.2, unknown="�"):
@@ -83,7 +109,7 @@ def page_lines(page, y_tol=4.2, unknown="�"):
             if g > thr:
                 parts.append(" " if g < thr + 1.6 else "\t")
             parts.append(char_text(b, unknown))
-        text = "".join(parts).strip()
+        text = tidy(("".join(parts)))
         if not text:
             continue
         red = sum(1 for c in cs if _is_rubric(c))
