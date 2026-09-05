@@ -1,126 +1,80 @@
 # -*- coding: utf-8 -*-
-"""성무일과 예식문(147~190쪽) → 구조화 JSON."""
-import sys, os, re, json
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import pdfplumber
-from extract import page_lines
-from joinwords import join as join_lines
+"""성무일과 예식문 → 구조화 JSON.
 
-SRC = "TalkFile_성공회-기도서2004년-판 (1) (2).pdf"
-SECTIONS = [
-    ("morning", "아침기도", 149, 156),
-    ("noon",    "낮기도",   157, 161),
-    ("evening", "저녁기도", 162, 167),
-    ("night",   "밤기도",   168, 176),
-    ("brief",   "간략한 기도예식", 177, 179),
-    ("canticles", "성무일과 송가", 180, 190),
-]
-FOOTER = re.compile(r"^[가-힣][가-힣 ]{0,9}\s*\d{3}$|^\d{3}\s*[가-힣][가-힣 ]{0,9}$|^\d{3}$")
-SPEAKER = {"†": "versicle", "◎": "response", "○": "versicle", "●": "response", "‡": "versicle"}
-SEC_RE = re.compile(r"^(\d+)\.\s*(.+)$")
-OPT_RE = re.compile(r"^(\d+)\)\s*(.+)$")
-VERSE_RE = re.compile(r"^(\d{1,3})\s+(?=\S)")
+2004년판 PDF에서 뽑은 예식문이 개정 전 판이어서, 개정판 본문을
+`tools/source/offices.txt`에 옮겨 두고 그것을 원본으로 삼는다.
+PDF에서 뽑던 옛 파서는 `parse_offices_pdf.py`에 남겨 두었다.
+"""
+import re, json, pathlib
 
+SRC = pathlib.Path(__file__).parent / "source" / "offices.txt"
+START = "── 여기부터 본문 ──"
 
-def parse_page(page, pno):
-    out = []
-    for l in page_lines(page):
-        t = l["text"].strip()
-        if not t or FOOTER.match(t):
-            continue
-        l["page"] = pno
-        out.append(l)
-    return out
-
-
-# 이어지는 줄을 붙일 수 있는 블록과, 그 블록에서 본문을 담는 필드
-CONTINUABLE = {"text": "text", "versicle": "text", "response": "text",
-               "verse": "text", "rubric": "text", "option": "title"}
-
-
-def is_continuation(line, prev):
-    """다음 줄이 앞 블록의 이어지는 줄인가?
-
-    성서소구·본기도처럼 선택지(option) 자체가 여러 줄에 걸친 긴 인용인 경우가 있어
-    option도 이어 붙일 수 있게 한다. '시편 121편' 같은 짧은 표제는 다음 줄이 절 번호로
-    시작하므로 아래 조건에서 걸러진다.
-    """
-    if prev is None or prev["type"] not in CONTINUABLE:
-        return False
-    if not prev.get("full", False):
-        return False                      # 앞 줄이 판면 끝까지 차지 않았으면 거기서 끝난 문단
-    # 지시문은 원문에서 이어지는 줄이 검은 잉크로 조판된 곳이 있어(151쪽 등)
-    # 색이 아니라 글자 크기로 같은 문단인지 본다.
-    if prev["type"] == "rubric":
-        return abs(line["size"] - prev["size"]) < 0.6
-    if line["rubric"] != prev.get("rubric", False):
-        return False
-    t = line["text"]
-    if t[0] in SPEAKER or SEC_RE.match(t) or OPT_RE.match(t) or VERSE_RE.match(t) or t[0] == "¶":
-        return False
-    # 앞 줄이 판면 끝까지 찼고 새로운 구조가 시작되지 않았다면 같은 문단이다.
-    # '은혜를 구하는 기도'처럼 들여쓰기 없이 이어지는 기도문도 이렇게 이어진다.
-    return True
-
-
-def classify(l):
-    t = l["text"].strip()
-    if l["rubric"]:
-        return {"type": "rubric", "text": t, "x0": l["x0"], "rubric": True}
-    if l["size"] >= 26:
-        return {"type": "title", "text": t, "x0": l["x0"]}
-    if m := SEC_RE.match(t):
-        return {"type": "section", "n": int(m.group(1)), "title": m.group(2).strip(), "x0": l["x0"]}
-    if m := OPT_RE.match(t):
-        return {"type": "option", "n": int(m.group(1)), "title": m.group(2).strip(), "x0": l["x0"]}
-    if t[0] in SPEAKER:
-        return {"type": SPEAKER[t[0]], "marker": t[0], "text": t[1:].strip(), "x0": l["x0"]}
-    if t.startswith("¶"):
-        return {"type": "verse", "n": "¶", "text": t[1:].strip(), "x0": l["x0"]}
-    if m := VERSE_RE.match(t):
-        return {"type": "verse", "n": m.group(1), "text": t[m.end():].strip(), "x0": l["x0"]}
-    if l["size"] < 16.5:
-        # 지시문 크기(15pt)로 조판된 안내문. 원문에 붉은 잉크가 빠진 곳이 있어
-        # 문장 끝맺음으로도 알아본다.
-        if re.search(r"(다|함)\.?$", t):
-            return {"type": "rubric", "text": t, "x0": l["x0"], "rubric": True}
-        return {"type": "heading", "text": t, "x0": l["x0"]}
-    return {"type": "text", "text": t, "x0": l["x0"]}
+OFFICE = re.compile(r"^#([a-z]+)\|(.+?)\|(\d+)\|(\d+)\|(lect)?$")
+SECTION = re.compile(r"^##(\d+)\|(.+)$")
+OPTION = re.compile(r"^\*(\d*)\|(.+)$")
+VERSE = re.compile(r"^(\d{1,3}|¶)\s+(.+)$")
+# 부르고 답하는 줄 — 책의 기호를 그대로 적어 두고 여기서 자료용 기호로 바꾼다
+CALL = {"✝": ("versicle", "†"), "◯": ("versicle", "○"),
+        "◉": ("response", "◎"), "●": ("response", "●")}
 
 
 def main():
-    offices = []
-    with pdfplumber.open(SRC) as pdf:
-        for key, title, first, last in SECTIONS:
-            lines = []
-            for pno in range(first, last + 1):
-                lines.extend(parse_page(pdf.pages[pno - 1], pno))
-            blocks, prev = [], None
-            for l in lines:
-                if is_continuation(l, prev):
-                    field = CONTINUABLE[prev["type"]]
-                    prev[field] = join_lines(prev[field], l["text"])
-                    prev["full"] = l.get("full", False)
-                    continue
-                b = classify(l)
-                b["page"] = l["page"]
-                b["full"] = l.get("full", False)
-                b["size"] = l["size"]
-                blocks.append(b)
-                prev = b
-            for b in blocks:
-                for k in ("x0", "rubric", "full", "size"):
-                    b.pop(k, None)
-            offices.append({"office": key, "title": title,
-                            "pages": [first, last],
-                            "lectionaryLinked": key in ("morning", "evening"),
-                            "blocks": blocks})
-    json.dump({"source": "대한성공회 기도서(2004) 147~190쪽 「성무일과」", "offices": offices},
-              open("public/data/offices.json", "w"), ensure_ascii=False, indent=1)
+    text = SRC.read_text(encoding="utf-8")
+    body = text.split(START, 1)[1]
+
+    offices, cur = [], None
+    for raw in body.splitlines():
+        line = raw.rstrip()
+        if not line.strip():
+            continue
+        # 절 안의 구분 기호도 자료용으로 맞춘다
+        line = line.replace("◯", "○") if not line.startswith("◯") else "◯" + line[1:].replace("◯", "○")
+
+        m = OFFICE.match(line)
+        if m:
+            oid, title, first, last, lect = m.groups()
+            cur = {"office": oid, "title": title, "pages": [int(first), int(last)],
+                   "lectionaryLinked": bool(lect), "blocks": []}
+            cur["blocks"].append({"type": "title", "title": title, "page": int(first)})
+            offices.append(cur)
+            continue
+        if cur is None:
+            continue
+        page = cur["pages"][0]
+        add = cur["blocks"].append
+
+        m = SECTION.match(line)
+        if m:
+            add({"type": "section", "n": int(m.group(1)), "title": m.group(2), "page": page}); continue
+        m = OPTION.match(line)
+        if m:
+            n = int(m.group(1)) if m.group(1) else len(
+                [b for b in cur["blocks"] if b["type"] == "option"]) + 1
+            add({"type": "option", "n": n, "title": m.group(2), "page": page}); continue
+        if line.startswith("%"):
+            add({"type": "rubric", "text": line[1:].strip(), "page": page}); continue
+        if line.startswith("."):
+            add({"type": "text", "text": line[1:].strip(), "page": page}); continue
+        if line[0] in CALL:
+            kind, marker = CALL[line[0]]
+            add({"type": kind, "marker": marker, "text": line[1:].strip(), "page": page}); continue
+        m = VERSE.match(line)
+        if m:
+            add({"type": "verse", "n": m.group(1), "text": m.group(2).strip(), "page": page}); continue
+        add({"type": "text", "text": line.strip(), "page": page})
+
+    out = {"source": "대한성공회 기도서 개정판 「성무일과」", "offices": offices}
+    pathlib.Path("public/data/offices.json").write_text(
+        json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
     for o in offices:
         kinds = {}
-        for b in o["blocks"]: kinds[b["type"]] = kinds.get(b["type"], 0) + 1
-        print(f"{o['title']:<14} 블록 {len(o['blocks']):>4}  {kinds}")
+        for b in o["blocks"]:
+            kinds[b["type"]] = kinds.get(b["type"], 0) + 1
+        print(f"  {o['title']:12} 블록 {len(o['blocks']):3}  "
+              + " ".join(f"{k} {v}" for k, v in sorted(kinds.items())))
 
 
-main()
+if __name__ == "__main__":
+    main()

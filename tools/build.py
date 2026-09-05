@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""기도서 PDF → 앱 데이터 전체 파이프라인.
+"""기도서 → 앱 데이터 전체 파이프라인.
+
+예식문과 송가는 개정판 본문(tools/source/)에서, 나머지는 2004년판 PDF에서 뽑는다.
 
     .venv/bin/python tools/build.py
 
@@ -9,10 +11,10 @@
 import subprocess, sys, pathlib
 
 STEPS = [
-    ("성무일과 예식문 (147~190쪽)", "parse_offices.py"),
+    ("성무일과 예식문 (개정판 본문)", "parse_offices.py"),
     ("성무일과 성서정과표 (484~524쪽)", "parse_lectionary.py"),
     ("시편 (526~764쪽)", "parse_psalter.py"),
-    ("성무일과 송가 (180~189쪽)", "parse_canticles.py"),
+    ("성무일과 송가 (개정판 본문)", "parse_canticles.py"),
     ("주일 본기도 (41~84쪽)", "parse_collects.py"),
     ("월별 축일 (32~38쪽)", "parse_feasts.py"),
 ]

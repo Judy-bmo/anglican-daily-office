@@ -61,12 +61,12 @@ describe('성무일과 예식문', () => {
     const first = plan.find((p) => p.kind === 'options') as Extract<typeof plan[0], { kind: 'options' }>
     expect(optionWhen(first.options[2])).toBe('부활주일~성령강림주일')
     expect(optionWhen(first.options[0])).toBeUndefined()
-    expect(optionLabel(first.options[2])).toBe('부활송가 Pascha nostrum (부활주일~성령강림주일)')
+    expect(optionLabel(first.options[2])).toBe('부활송가(Pascha nostrum) (부활주일~성령강림주일)')
     // 표제 뒤에 붙은 성서 인용은 목록에서 덜어 낸다
-    expect(optionLabel(first.options[0])).toBe('시편 95편 Venite')
+    expect(optionLabel(first.options[0])).toBe('시편 95편(Venite)')
     const evening = buildPlan(by.get('evening')!.blocks)
       .find((p) => p.kind === 'options') as Extract<typeof plan[0], { kind: 'options' }>
-    expect(optionLabel(evening.options[0])).toBe('성모 마리아송가 Magnificat')
+    expect(optionLabel(evening.options[0])).toBe('성모 마리아송가(Magnificat)')
   })
 
   it('부활절기에는 부활송가가 기본으로 선택된다', () => {
@@ -86,9 +86,9 @@ describe('성무일과 예식문', () => {
     }
   })
 
-  it('밤기도에는 성 시므온송가와 본기도 선택지가 있다', () => {
+  it('밤기도에는 시므온송가와 본기도 선택지가 있다', () => {
     const titles = by.get('night')!.blocks.filter((b) => b.type === 'section').map((b) => b.title)
-    expect(titles).toContain('성 시므온송가')
+    expect(titles).toContain('시므온송가')
     expect(titles).toContain('본기도')
   })
 })
@@ -141,7 +141,7 @@ describe('지시문(rubric)', () => {
     const canticle = rubrics.find((t) => t.startsWith('독서 후 아래의 송가'))
     expect(canticle).toBeDefined()
     expect(canticle).toContain('즈가리야송가를')
-    expect(canticle).toContain('180-189쪽의 송가 중 하나를 선택한다')
+    expect(canticle).toContain('뒤에 수록된 ‘성무일과 송가’ 중 하나를 선택한다')
     // 조각난 채로 남은 지시문이 없어야 한다
     for (const t of rubrics) expect(t.length).toBeGreaterThan(6)
   })
@@ -149,7 +149,7 @@ describe('지시문(rubric)', () => {
   it('서로 다른 지시문이 잘못 합쳐지지 않는다', () => {
     const night = by.get('night')!.blocks.filter((b) => b.type === 'rubric').map((b) => b.text ?? '')
     expect(night).toContain('밤기도는 하루의 일과를 끝맺고 잠자기 전에 드리는 기도이다.')
-    expect(night).toContain('잠시 묵상하거나 성가를 부르면서 시작할 수 있다.')
+    expect(night).toContain('잠시 묵상하거나 성가를 부름으로 시작할 수 있다.')
   })
 
   it('쪽 번호 같은 짜투리가 본문에 섞이지 않는다', () => {

@@ -46,6 +46,9 @@ tools/tokens.py   x좌표 기반 열 분할 (성서정과 표용)
 
 ### `public/data/offices.json`
 
+> 예식문은 PDF가 아니라 `tools/source/offices.txt`(개정판 본문)에서 만듭니다.
+> PDF에서 뽑던 옛 파서는 `tools/parse_offices_pdf.py`에 남겨 두었습니다.
+
 ```jsonc
 { "office": "morning", "title": "아침기도", "pages": [149, 156],
   "lectionaryLinked": true,          // 낮기도·밤기도는 false
@@ -93,6 +96,8 @@ tools/tokens.py   x좌표 기반 열 분할 (성서정과 표용)
 나눈 표시입니다.
 
 ### `public/data/canticles.json`
+
+> 송가도 `tools/source/canticles.txt`(개정판 본문)에서 만듭니다.
 
 독서 후에 부르는 송가입니다. 181–189쪽의 열 편에 예식문 안의 복음송가 셋(즈가리야·
 성모 마리아·시므온)을 더해 열세 편입니다. `table`은 180–181쪽의 배정표로, 요일과

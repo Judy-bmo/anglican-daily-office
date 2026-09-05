@@ -10,7 +10,8 @@ import { readFileSync } from 'node:fs'
  * 819쪽의 줄바꿈 7,984곳을 공동번역 성서 57만 어절과 견주어 43곳을 바로잡았다.
  * 데이터를 다시 뽑을 때 그 표가 빠지면 여기서 걸린다.
  */
-const text = ['public/data/offices.json', 'public/data/psalter.json']
+const text = ['public/data/offices.json', 'public/data/psalter.json',
+  'public/data/canticles.json']
   .map((p) => readFileSync(p, 'utf8'))
   .join('\n')
 
