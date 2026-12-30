@@ -1,15 +1,21 @@
+import { FontSizeButtons, type FontSizeProps } from '../components/FontSizeButtons'
+import { Icon } from '../components/Icon'
+import { TopBar } from '../components/TopBar'
 import { GUIDELINES } from '../lib/guidelines'
 
 const SUB = ['가', '나', '다', '라', '마']
 
 /** 성무일과를 드리는 지침 (기도서 「성무일과」 첫머리) */
-export function GuidePage({ onBack }: { onBack: () => void }) {
+export function GuidePage({ onBack, fontScale, onFontScale }: { onBack: () => void } & FontSizeProps) {
   return (
     <div>
-      <button className="no-print tap -ml-2 mb-5 px-2 text-sm" style={{ color: 'var(--ink-muted)' }} onClick={onBack}>
-        ← 오늘
-      </button>
-      <h1 className="mb-6 text-[1.7em] font-semibold">성무일과 지침</h1>
+      <TopBar>
+        <button className="btn" onClick={onBack}>
+          <Icon name="left" size="1.15em" className="-ml-1" />오늘
+        </button>
+        <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
+      </TopBar>
+      <h1 className="mb-6 text-[1.8em] font-bold">성무일과 지침</h1>
       <ol className="space-y-5">
         {GUIDELINES.map((g, i) => (
           <li key={i} className="flex gap-3">

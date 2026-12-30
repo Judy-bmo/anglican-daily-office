@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { addDays, isoDate, parseIso, toUtcDay } from './lib/churchCalendar'
 import { useAppData, useDay, useRecords, useSeasonColor, useSettings } from './lib/useApp'
+import { Icon, type IconName } from './components/Icon'
 import { InstallPrompt } from './components/InstallPrompt'
 import { TodayPage } from './pages/TodayPage'
 import { OfficePage } from './pages/OfficePage'
@@ -12,11 +13,11 @@ import type { OfficeId } from './lib/types'
 
 type View = 'today' | 'office' | 'guide' | 'calendar' | 'favorites' | 'settings'
 
-const NAV: Array<{ id: View; label: string; icon: string }> = [
-  { id: 'today', label: '오늘', icon: '◉' },
-  { id: 'calendar', label: '달력', icon: '▦' },
-  { id: 'favorites', label: '즐겨찾기', icon: '★' },
-  { id: 'settings', label: '설정', icon: '⚙' },
+const NAV: Array<{ id: View; label: string; icon: IconName }> = [
+  { id: 'today', label: '오늘', icon: 'book' },
+  { id: 'calendar', label: '달력', icon: 'calendar' },
+  { id: 'favorites', label: '즐겨찾기', icon: 'star' },
+  { id: 'settings', label: '설정', icon: 'sliders' },
 ]
 
 export default function App() {
@@ -30,6 +31,8 @@ export default function App() {
   const daily = useDay(date, data)
   const { todays, streak, toggle } = useRecords(date, settings.streakThreshold)
   useSeasonColor(daily?.day.color)
+
+  const fontSize = { fontScale: settings.fontScale, onFontScale: (fontScale: number) => update({ fontScale }) }
 
   const doc = useMemo(() => data?.offices.find((o) => o.office === office), [data, office])
 
@@ -76,9 +79,9 @@ export default function App() {
   const pendingToday = date === today && todays.size < settings.streakThreshold
 
   return (
-    <div className="min-h-dvh pb-28">
+    <div className={`min-h-dvh pb-32 ${view === 'today' ? 'season-wash' : ''}`}>
       <InstallPrompt />
-      <main className="mx-auto max-w-2xl px-6 pt-10">
+      <main key={view} className="fade-in mx-auto max-w-2xl px-5 pt-8">
         {view === 'today' && (
           <TodayPage
             daily={daily}
@@ -96,19 +99,20 @@ export default function App() {
             completed={todays.has(office)}
             onToggleComplete={() => toggle(office)}
             onBack={() => setView('today')}
+            {...fontSize}
           />
         )}
-        {view === 'guide' && <GuidePage onBack={() => setView('today')} />}
+        {view === 'guide' && <GuidePage onBack={() => setView('today')} {...fontSize} />}
         {view === 'calendar' && (
           <CalendarPage date={date} data={data} onPick={(d) => { setDate(d); setView('today') }} />
         )}
-        {view === 'favorites' && <FavoritesPage color={daily.day.color} />}
+        {view === 'favorites' && <FavoritesPage color={daily.day.color} {...fontSize} />}
         {view === 'settings' && <SettingsPage settings={settings} update={update} />}
       </main>
 
       <nav
-        className="no-print fixed inset-x-0 bottom-0 border-t backdrop-blur"
-        style={{ borderColor: 'var(--rule)', background: 'color-mix(in srgb, var(--paper) 92%, transparent)' }}
+        className="no-print fixed inset-x-0 bottom-0 border-t pb-[env(safe-area-inset-bottom)]"
+        style={{ borderColor: 'color-mix(in srgb, var(--control) 45%, transparent)', background: 'var(--bar)' }}
         aria-label="주요 화면"
       >
         <ul className="mx-auto flex max-w-2xl">
@@ -119,15 +123,19 @@ export default function App() {
                 <button
                   onClick={() => setView(n.id)}
                   aria-current={active ? 'page' : undefined}
-                  className="tap flex w-full flex-col items-center gap-0.5 py-3 text-xs"
-                  style={{ color: active ? 'var(--accent)' : 'var(--ink-faint)' }}
+                  className="tap flex w-full flex-col items-center gap-0.5 pt-2 pb-2.5 text-xs"
+                  style={{ color: active ? 'var(--accent)' : 'var(--ink-muted)', fontWeight: active ? 700 : undefined }}
                 >
-                  <span aria-hidden className="text-base">{n.icon}</span>
+                  <span
+                    className="relative grid h-8 w-14 place-items-center rounded-full transition-colors"
+                    style={active ? { background: 'var(--accent)', color: 'var(--paper)' } : undefined}
+                  >
+                    <Icon name={n.icon} size="22px" />
+                    {n.id === 'today' && pendingToday && !active && (
+                      <span className="absolute top-0.5 right-3 h-2 w-2 rounded-full" style={{ background: 'var(--accent)' }} />
+                    )}
+                  </span>
                   {n.label}
-                  {n.id === 'today' && pendingToday && (
-                    <span aria-hidden className="absolute mt-0.5 ml-7 h-1.5 w-1.5 rounded-full"
-                          style={{ background: 'var(--accent)' }} />
-                  )}
                 </button>
               </li>
             )

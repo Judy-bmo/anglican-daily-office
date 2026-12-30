@@ -208,15 +208,14 @@ export function OfficeView({
         return null
       case 'rubric':
         return (
-          <p key={key} id={id} className="my-4 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>
+          <p key={key} id={id} className="my-4 rubric">
             {b.text}
           </p>
         )
       case 'section':
         return (
-          <h3 key={key} id={id} className="mt-10 mb-3 flex items-baseline gap-2 border-b pb-1 text-[1.05em] font-semibold"
-              style={{ borderColor: 'var(--rule)' }}>
-            <span className="tabular-nums" style={{ color: 'var(--accent)' }}>{b.n}</span>
+          <h3 key={key} id={id} className="section-head">
+            <span className="section-n">{b.n}</span>
             {b.title}
           </h3>
         )
@@ -225,8 +224,8 @@ export function OfficeView({
       case 'versicle':
       case 'response':
         return (
-          <p key={key} id={id} className={`prayer-text versicle-pair my-1.5 flex gap-2.5 ${speaking ? 'speaking' : ''}`}>
-            <span aria-hidden className="shrink-0" style={{ color: 'var(--accent)' }}>{b.marker}</span>
+          <p key={key} id={id} className={`prayer-text versicle-pair my-2 flex gap-2.5 print:my-1.5 ${speaking ? 'speaking' : ''}`}>
+            <span aria-hidden className={`marker ${b.type === 'response' ? 'marker--people' : ''}`}>{b.marker}</span>
             <span className={b.type === 'response' ? 'font-medium' : undefined}>{b.text}</span>
           </p>
         )
@@ -275,17 +274,17 @@ export function OfficeView({
   /** 송가 한 편 */
   const canticleBlock = (c: Canticle, key: string) => (
     <div key={key} className="office-section my-4">
-      <p className="mb-2 font-medium">
+      <p className="title mb-2 font-semibold">
         {c.name}
         {c.latin && (
-          <span className="ml-2 text-[0.85em] italic" style={{ color: 'var(--ink-muted)' }}>{c.latin}</span>
+          <span className="ml-2 text-[0.85em] font-normal italic" style={{ color: 'var(--ink-muted)' }}>{c.latin}</span>
         )}
         {c.ref && (
           <span className="ml-2 text-[0.85em]" style={{ color: 'var(--ink-faint)' }}>{c.ref}</span>
         )}
       </p>
       {c.rubric && (
-        <p className="my-2 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{c.rubric}</p>
+        <p className="my-2 rubric">{c.rubric}</p>
       )}
       <Selectable reference={c.name} text={chantText(c.verses)} type="canticle" color={day.color}>
       {c.verses.map((v, i) => (
@@ -313,7 +312,7 @@ export function OfficeView({
       <select
         id={id}
         className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-        style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+        style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
         value={value}
         onChange={(e) => onChoose(id, Number(e.target.value))}
       >
@@ -391,7 +390,7 @@ export function OfficeView({
                 className="tap rounded-full px-4 py-1.5 text-sm"
                 style={on(i)
                   ? { background: 'var(--accent)', color: 'var(--paper)' }
-                  : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
+                  : { border: '1px solid var(--control)', color: 'var(--ink)', background: 'var(--paper-raised)' }}
               >
                 {c.slot})
                 <span className="ml-2 text-[0.85em]" style={{ opacity: 0.75 }}>{c.reference}</span>
@@ -427,7 +426,7 @@ export function OfficeView({
           {pick.page && <span style={{ color: 'var(--ink-faint)' }}> · 기도서 {pick.page}쪽</span>}
         </p>
         {pick.rubric && (
-          <p className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{pick.rubric}</p>
+          <p className="my-3 rubric">{pick.rubric}</p>
         )}
         {pick.note && (
           <p className="my-3 text-sm" style={{ color: 'var(--ink-muted)' }}>{pick.note}</p>
@@ -444,7 +443,7 @@ export function OfficeView({
   const optionBody = (opt: OptionItem, id: string) => (
     <>
       {opt.note && (
-        <p className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{opt.note.text}</p>
+        <p className="my-3 rubric">{opt.note.text}</p>
       )}
       {isContentOption(opt.title) ? (
         // 성서소구·본기도처럼 표제 자리에 본문이 통째로 온 경우:
@@ -456,7 +455,7 @@ export function OfficeView({
           {opt.title}
         </p>
       ) : (
-        <h4 className="mb-2 text-[0.95em]" style={{ color: 'var(--accent)' }}>{opt.n}) {opt.title}</h4>
+        <h4 className="mb-2 font-semibold" style={{ color: 'var(--accent)' }}>{opt.n}) {opt.title}</h4>
       )}
       {opt.blocks.some((b) => b.type === 'verse') ? (
         <Selectable reference={chantName(opt.title)} text={chantText(opt.blocks)} color={day.color}
@@ -474,7 +473,7 @@ export function OfficeView({
     return (
       <div key={item.id} className="office-section my-4">
         {item.notes.map((n, ni) => (
-          <p key={ni} className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{n.text}</p>
+          <p key={ni} className="my-3 rubric">{n.text}</p>
         ))}
         {item.options.length > 1 && (
           <div className="no-print mb-3">
@@ -484,7 +483,7 @@ export function OfficeView({
             <select
               id={item.id}
               className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+              style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
               value={pick}
               onChange={(e) => onChoose(item.id, Number(e.target.value))}
             >
@@ -503,7 +502,7 @@ export function OfficeView({
             <select
               id={`${item.id}-2`}
               className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+              style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
               value={second}
               onChange={(e) => onChoose(`${item.id}-2`, Number(e.target.value))}
             >
@@ -610,9 +609,8 @@ export function OfficeView({
     nodes.push(
       <div key={`sec-${i}`}>
         {slot === 'readings' && isSection ? (
-          <h3 className="mt-10 mb-3 flex items-baseline gap-2 border-b pb-1 text-[1.05em] font-semibold"
-              style={{ borderColor: 'var(--rule)' }}>
-            <span className="tabular-nums" style={{ color: 'var(--accent)' }}>
+          <h3 className="section-head">
+            <span className="section-n">
               {canticleN ? `${item.block.n}·${canticleN}` : item.block.n}
             </span>
             {canticleN ? '성서독서와 송가' : item.block.title}

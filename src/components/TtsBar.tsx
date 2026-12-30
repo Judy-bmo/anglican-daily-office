@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from './Icon'
 import { OfficeSpeaker, type SpeechChunk, type SpeechState } from '../lib/tts'
 
 interface Props {
@@ -28,11 +29,11 @@ export function TtsBar({ chunks, rate, onSpeaking }: Props) {
     <button
       onClick={onClick}
       aria-label={label}
-      className="tap rounded-full px-4 py-2 text-sm"
+      className="tap inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-medium"
       style={primary
         ? { background: 'var(--accent)', color: 'var(--paper)' }
-        : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
-    >{label}</button>
+        : { border: '1px solid var(--control)', color: 'var(--ink)', background: 'var(--paper-raised)' }}
+    >{label.startsWith('▶') ? <><Icon name="play" size="1.1em" />{label.slice(1).trim()}</> : label}</button>
   )
 
   return (

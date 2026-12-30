@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FontSizeButtons, type FontSizeProps } from '../components/FontSizeButtons'
 import { listFavorites, removeFavorite, type Favorite } from '../lib/storage'
 import { shareCard } from '../lib/shareCard'
 import { splitVerseMarks } from '../lib/verseMarks'
@@ -23,7 +24,7 @@ export function tidyFavoriteText(text: string, type: Favorite['type'], reference
 function renderInlineVerses(text: string) {
   return splitVerseMarks(text).map((seg, i) =>
     seg.verse ? (
-      <sup key={i} className="mr-1 text-[0.65em] tabular-nums" style={{ color: 'var(--ink-faint)' }}>
+      <sup key={i} className="mr-1 text-[0.72em] tabular-nums" style={{ color: 'var(--ink-faint)' }}>
         {seg.text}
       </sup>
     ) : (
@@ -50,7 +51,7 @@ function renderVerses(text: string) {
     return (
       <p key={i} className="flex gap-1.5">
         <span
-          className="shrink-0 pt-[0.2em] text-[0.65em] tabular-nums"
+          className="shrink-0 pt-[0.2em] text-[0.72em] tabular-nums"
           style={{ color: 'var(--ink-faint)', minWidth: '1.7em', textAlign: 'right' }}
         >{m[1]}</span>
         <span className="min-w-0 flex-1">{m[2]}</span>
@@ -61,14 +62,14 @@ function renderVerses(text: string) {
 
 const TYPE_LABEL = { psalm: '시편', reading: '독서', canticle: '송가', prayer: '기도문' } as const
 
-export function FavoritesPage({ color }: { color: LiturgicalColor }) {
+export function FavoritesPage({ color, fontScale, onFontScale }: { color: LiturgicalColor } & FontSizeProps) {
   const [items, setItems] = useState<Favorite[]>([])
   useEffect(() => { listFavorites().then(setItems) }, [])
 
   if (!items.length) {
     return (
       <div>
-        <h1 className="mb-3 text-[1.5em] font-semibold">즐겨찾기</h1>
+        <h1 className="mb-3 text-[1.8em] font-bold">즐겨찾기</h1>
         <p style={{ color: 'var(--ink-muted)' }}>
           기도 중 시편이나 독서, 송가를 눌러 담아 두면 여기 모입니다.
         </p>
@@ -78,10 +79,13 @@ export function FavoritesPage({ color }: { color: LiturgicalColor }) {
 
   return (
     <div>
-      <h1 className="mb-6 text-[1.5em] font-semibold">즐겨찾기 <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{items.length}</span></h1>
+      <div className="mb-6 flex items-center justify-between gap-2">
+        <h1 className="text-[1.8em] font-bold">즐겨찾기 <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{items.length}</span></h1>
+        <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
+      </div>
       <ul className="space-y-4">
         {items.map((f) => (
-          <li key={f.id} className="rounded-2xl border p-5" style={{ borderColor: 'var(--rule)' }}>
+          <li key={f.id} className="card p-5">
             <p className="mb-2 text-sm">
               {/* '시편 시편 20편'처럼 겹치지 않게, 출처가 이미 갈래를 말하면 딱지를 생략한다 */}
               {!f.reference.startsWith(TYPE_LABEL[f.type]) && (
@@ -96,7 +100,7 @@ export function FavoritesPage({ color }: { color: LiturgicalColor }) {
             <div className="no-print mt-3 flex gap-2 text-sm">
               <button
                 className="tap rounded-full border px-4 py-1.5"
-                style={{ borderColor: 'var(--rule)', color: 'var(--accent)' }}
+                style={{ borderColor: 'var(--control)', color: 'var(--accent)' }}
                 onClick={() => shareCard({
                   text: tidyFavoriteText(f.text, f.type, f.reference),
                   reference: f.reference,

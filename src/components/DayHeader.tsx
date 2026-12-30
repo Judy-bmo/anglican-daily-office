@@ -25,7 +25,7 @@ export function formatKoreanDate(iso: string): string {
 
 export function DayHeader({ day, feasts }: { day: ChurchDay; feasts: DayFeast[] }) {
   return (
-    <header className="mb-8">
+    <header className="mb-7">
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden
@@ -37,7 +37,7 @@ export function DayHeader({ day, feasts }: { day: ChurchDay; feasts: DayFeast[] 
         </p>
       </div>
 
-      <h1 className="mt-2 text-[1.7em] leading-snug font-semibold">{day.name}</h1>
+      <h1 className="mt-2.5 text-[2em] leading-tight font-bold">{day.name}</h1>
 
       <p className="mt-1.5 text-sm" style={{ color: 'var(--ink-muted)' }}>
         {day.seasonName} · {day.colorName}
@@ -52,15 +52,17 @@ export function DayHeader({ day, feasts }: { day: ChurchDay; feasts: DayFeast[] 
       {feasts.length > 0 && (
         <ul className="mt-4 space-y-1.5">
           {feasts.map((f, i) => (
-            <li key={i} className="text-sm">
+            <li key={i} className="flex items-baseline gap-2 text-sm">
               <span
-                className="mr-2 rounded-full px-2 py-0.5 text-[0.75em]"
-                style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                className="shrink-0 rounded-full px-2.5 py-0.5 text-[0.82em]"
+                style={{ background: 'var(--paper-raised)', color: 'var(--accent)', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent)' }}
               >{RANK_LABEL[f.rank]}</span>
+              <span>
               {f.name}
               {f.status !== 'kept' && (
                 <span className="ml-1.5" style={{ color: 'var(--ink-faint)' }}>{statusNote(f)}</span>
               )}
+              </span>
             </li>
           ))}
         </ul>

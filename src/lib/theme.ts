@@ -3,11 +3,11 @@ import type { ThemeMode } from './storage'
 
 /** 절기색은 포인트 컬러로만 은은하게 쓴다. 밝은 화면과 어두운 화면의 채도를 따로 맞춘다. */
 export const SEASON_COLORS: Record<LiturgicalColor, { light: string; dark: string; soft: string; softDark: string }> = {
-  white:  { light: '#8a7a52', dark: '#d8c89a', soft: '#f6f1e3', softDark: '#2b2718' },
+  white:  { light: '#7a6634', dark: '#d8c89a', soft: '#f6f1e3', softDark: '#2b2718' },
   red:    { light: '#9b3b34', dark: '#e59a92', soft: '#f9ebe9', softDark: '#33201e' },
   violet: { light: '#5f4b8b', dark: '#b7a5e0', soft: '#f0ecf8', softDark: '#241f33' },
   green:  { light: '#41684b', dark: '#9dc4a6', soft: '#eaf2ec', softDark: '#1b2a1f' },
-  rose:   { light: '#a45570', dark: '#e7a7bc', soft: '#faecf1', softDark: '#33212a' },
+  rose:   { light: '#964a64', dark: '#e7a7bc', soft: '#faecf1', softDark: '#33212a' },
   blue:   { light: '#3c5e86', dark: '#a3c2e4', soft: '#e9f0f8', softDark: '#1c2733' },
   black:  { light: '#3a3a3a', dark: '#c4c4c4', soft: '#eeeeee', softDark: '#242424' },
 }

@@ -5,6 +5,9 @@ import {
 } from '../components/OfficeView'
 import { assignedCanticles, canticleLabel, usesFeastCanticles } from '../lib/canticles'
 import { collectChoices } from '../lib/collects'
+import { FontSizeButtons, type FontSizeProps } from '../components/FontSizeButtons'
+import { Icon } from '../components/Icon'
+import { TopBar } from '../components/TopBar'
 import { TtsBar } from '../components/TtsBar'
 import { formatKoreanDate } from '../components/DayHeader'
 import { officePrintTitle, printWithTitle } from '../lib/print'
@@ -13,7 +16,7 @@ import { readingChoices } from '../lib/lectionary'
 import type { AppData } from '../lib/useApp'
 import type { OfficeDoc } from '../lib/types'
 
-interface Props {
+interface Props extends FontSizeProps {
   doc: OfficeDoc
   daily: Daily
   data: AppData
@@ -26,6 +29,7 @@ interface Props {
 
 export function OfficePage({
   doc, daily, data, showBibleText, speechRate, completed, onToggleComplete, onBack,
+  fontScale, onFontScale,
 }: Props) {
   const { day, lectionary } = daily
   const [speakingId, setSpeakingId] = useState<string | null>(null)
@@ -73,25 +77,29 @@ export function OfficePage({
 
   return (
     <div>
-      <div className="no-print mb-5 flex items-center justify-between">
-        <button className="tap -ml-2 px-2 text-sm" style={{ color: 'var(--ink-muted)' }} onClick={onBack}>
-          ← 오늘
+      <TopBar>
+        <button className="btn" onClick={onBack}>
+          <Icon name="left" size="1.15em" className="-ml-1" />오늘
         </button>
+        <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
         <button
-          className="tap px-2 text-sm"
-          style={{ color: printOpen ? 'var(--accent)' : 'var(--ink-muted)' }}
+          className="btn"
           aria-expanded={printOpen}
-          onClick={() => setPrintOpen((v) => !v)}
+          onClick={() => {
+            // 고르는 칸은 맨 위에 열리므로, 읽던 중에 눌러도 보이게 올라간다
+            if (!printOpen) window.scrollTo(0, 0)
+            setPrintOpen(!printOpen)
+          }}
         >
           인쇄 · PDF
         </button>
-      </div>
+      </TopBar>
 
       <header className="mb-6">
         <p className="text-sm" style={{ color: 'var(--ink-muted)' }}>
           {formatKoreanDate(day.date)} · {day.name}
         </p>
-        <h1 className="mt-1 text-[1.7em] font-semibold">{doc.title}</h1>
+        <h1 className="mt-1 text-[2em] leading-tight font-bold">{doc.title}</h1>
         {!doc.lectionaryLinked && (
           <p className="mt-2 text-sm" style={{ color: 'var(--ink-muted)' }}>
             기도서 구조상 날짜별 전례독서를 따르지 않는 예식입니다. 아래에서 시편과 성서소구를 고를 수 있습니다.
@@ -101,8 +109,7 @@ export function OfficePage({
 
       {printOpen && (
         <section
-          className="no-print mb-7 rounded-2xl border p-5"
-          style={{ borderColor: 'var(--rule)' }}
+          className="no-print card mb-7 p-5"
         >
           <h2 className="mb-1 text-sm" style={{ color: 'var(--accent)' }}>인쇄할 내용 고르기</h2>
           <p className="mb-4 text-sm" style={{ color: 'var(--ink-muted)' }}>
@@ -122,7 +129,7 @@ export function OfficePage({
                   </span>
                   <select
                     className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                    style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                    style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                     value={pickOf(g)}
                     onChange={(e) => choose(g.id, Number(e.target.value))}
                   >
@@ -136,7 +143,7 @@ export function OfficePage({
                     <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>둘째 시편</span>
                     <select
                       className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                      style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                      style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                       value={secondOption(g.id, pickOf(g), chosen)}
                       onChange={(e) => choose(`${g.id}-2`, Number(e.target.value))}
                     >
@@ -169,7 +176,7 @@ export function OfficePage({
                       className="tap rounded-full px-4 py-1.5 text-sm"
                       style={on
                         ? { background: 'var(--accent)', color: 'var(--paper)' }
-                        : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
+                        : { border: '1px solid var(--control)', color: 'var(--ink)', background: 'var(--paper-raised)' }}
                     >
                       {c.slot})
                       <span className="ml-2 text-[0.85em]" style={{ opacity: 0.75 }}>{c.reference}</span>
@@ -189,7 +196,7 @@ export function OfficePage({
                   </span>
                   <select
                     className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                    style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                    style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                     value={cantAt(slot)}
                     onChange={(e) => choose(`cant-${slot + 1}`, Number(e.target.value))}
                   >
@@ -208,7 +215,7 @@ export function OfficePage({
               <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>오늘의 본기도</span>
               <select
                 className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                 value={Math.min(chosen['collect'] ?? 0, collects.length - 1)}
                 onChange={(e) => choose('collect', Number(e.target.value))}
               >

@@ -39,7 +39,7 @@ export function Selectable({ reference, text, type, color, children, className =
         <div className="no-print mt-1 flex flex-wrap items-center gap-2 text-sm">
           <button
             className="tap rounded-full border px-4 py-1.5"
-            style={{ borderColor: 'var(--rule)', color: 'var(--accent)' }}
+            style={{ borderColor: 'var(--control)', color: 'var(--accent)' }}
             onClick={async () => {
               await addFavorite({ type, reference, text })
               say('즐겨찾기에 담았습니다')
@@ -47,7 +47,7 @@ export function Selectable({ reference, text, type, color, children, className =
           >★ 즐겨찾기</button>
           <button
             className="tap rounded-full border px-4 py-1.5"
-            style={{ borderColor: 'var(--rule)', color: 'var(--accent)' }}
+            style={{ borderColor: 'var(--control)', color: 'var(--accent)' }}
             onClick={async () => {
               const how = await shareCard({
                 text, reference, color,

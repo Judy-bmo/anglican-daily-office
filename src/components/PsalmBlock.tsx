@@ -30,22 +30,22 @@ export function PsalmBlock({ spec, psalm, color, showGloria = true }: Props) {
 
   return (
     <section className="office-section mb-7">
-      <h4 className="mb-2 text-sm tracking-wide" style={{ color: 'var(--accent)' }}>
+      <h4 className="mb-2.5 font-semibold" style={{ color: 'var(--accent)' }}>
         {label}
-        {spec.optional && <span className="ml-2" style={{ color: 'var(--ink-faint)' }}>(선택)</span>}
-        {spec.alternative && <span className="ml-2" style={{ color: 'var(--ink-faint)' }}>(또는)</span>}
+        {spec.optional && <span className="ml-2 font-sans text-sm font-normal" style={{ color: 'var(--ink-faint)' }}>(선택)</span>}
+        {spec.alternative && <span className="ml-2 font-sans text-sm font-normal" style={{ color: 'var(--ink-faint)' }}>(또는)</span>}
         {verses.some((v) => v.optional) && (
-          <span className="ml-2 text-xs" style={{ color: 'var(--ink-faint)' }}>괄호 안의 절은 생략할 수 있습니다</span>
+          <span className="ml-2 font-sans text-xs font-normal" style={{ color: 'var(--ink-faint)' }}>괄호 안의 절은 생략할 수 있습니다</span>
         )}
       </h4>
       <Selectable reference={label} text={plain} type="psalm" color={color}>
         {/* 번호만 왼쪽 좁은 칸에 걸어 두고, 본문은 첫 줄과 이어지는 줄이
             모두 같은 자리에서 시작하게 한다(매달림 들여쓰기). */}
-        <ol className="prayer-text space-y-1.5">
+        <ol className="prayer-text space-y-2 print:space-y-1.5">
           {verses.map((v, i) => (
             <li key={i} className="flex gap-1.5" style={v.optional ? { color: 'var(--ink-muted)' } : undefined}>
               <span
-                className="shrink-0 pt-[0.2em] text-[0.65em] tabular-nums"
+                className="shrink-0 pt-[0.15em] text-[0.75em] tabular-nums"
                 style={{ color: 'var(--ink-faint)', minWidth: '1.7em', textAlign: 'right' }}
                 aria-hidden={v.n === '¶'}
               >{v.n === '¶' ? '¶' : v.n}</span>
