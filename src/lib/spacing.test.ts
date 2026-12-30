@@ -116,3 +116,10 @@ it('시편의 「야훼」는 기도서에 있는 네 절에만 나온다', () =
   const found = psalms.flatMap((p) => p.verses.filter((v) => v.text?.includes('야훼')).map((v) => `${p.number}:${v.n}`))
   expect(found).toEqual(['20:7', '81:10', '83:18', '113:5'])
 })
+
+it('시편의 한 줄에는 쉼 표시가 한 번만 나온다', () => {
+  const { psalms }: { psalms: Psalm[] } = JSON.parse(readFileSync('public/data/psalter.json', 'utf8'))
+  const 여러번 = psalms.flatMap((p) => p.verses
+    .filter((v) => (('text' in v && v.text) || '').split('○').length > 2).map((v) => `${p.number}:${v.n}`))
+  expect(여러번).toEqual([])
+})

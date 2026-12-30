@@ -31,7 +31,7 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
         ))}
       </ol>
       <p className="mt-8 text-xs" style={{ color: 'var(--ink-faint)' }}>
-        「대한성공회 기도서」 개정판 「성무일과」
+        「대한성공회 기도서」 「성무일과」
       </p>
     </div>
   )

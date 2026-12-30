@@ -31,8 +31,14 @@ describe('성무일과 송가 (기도서 개정판)', () => {
     // 대림 1주일 (2026-11-29)
     expect(assignedCanticles(data.table, describeDay('2026-11-29'), 'morning'))
       .toEqual(['이사야 셋째 송가', '즈가리야 송가'])
-    // 부활주일 (2026-04-05) — 한 편만 배정되어 있다
+    // 부활주일 (2026-04-05) — 1독서 뒤만 바뀐다
     expect(assignedCanticles(data.table, describeDay('2026-04-05'), 'morning'))
+      .toEqual(['모세송가', '당신은 하느님'])
+    // 사순 목요일 (2026-03-05) — 구원송가는 2독서 뒤에 온다
+    expect(assignedCanticles(data.table, describeDay('2026-03-05'), 'morning'))
+      .toEqual(['모세송가', '구원송가'])
+    // 연중 목요일은 한 편만 배정되어 있다
+    expect(assignedCanticles(data.table, describeDay('2026-08-27'), 'morning'))
       .toEqual(['모세송가'])
   })
 
