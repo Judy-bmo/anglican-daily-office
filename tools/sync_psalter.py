@@ -12,6 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PATH = ROOT / "public" / "data" / "psalter.json"
 
 FIX = {
+    (32, 5): ("용서 하셨", "용서하셨"),
     (44, 8): ("우리의 언제나", "우리는 언제나"),
     (55, 14): ("나눈며", "나누며"),
     (57, 10): ("닿았습 니다", "닿았습니다"),
