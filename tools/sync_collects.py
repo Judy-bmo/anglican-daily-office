@@ -21,7 +21,8 @@ FIX = [
     ("태어나게하소서", "태어나게 하소서"), ("마침내죄를", "마침내 죄를"),
     ("비천한자를", "비천한 자를"), ("고통중에서", "고통 중에서"),
     ("하느님. ", "하느님, "), ("주님의 우리 생명의", "주님은 우리 생명의"), ("가르치 주셨", "가르쳐 주셨"),
-    ("보잘것 없는", "보잘것없는"),
+    ("보잘것 없는", "보잘것없는"), ("옛생활", "옛 생활"), ("온마음으로", "온 마음으로"),
+    ("사랑없이", "사랑 없이"), ("이 세상만물", "이 세상 만물"),
     ("광야 사십 일을", "광야에서 사십 일을"), ("통치를 순종하며", "통치에 순종하며"),
 ]
 ENDING = {
@@ -102,8 +103,6 @@ def main(src):
             kind = "weekday" if cycle == "주간" else "sunday"
             rows = [e for e in entries if (e["season"], e["week"], e["type"]) == (k["season"], k["week"], kind)
                     and (want is None or want in years(e) or years(e) == [None])]
-            if cycle == "전부" and len({y for e in rows for y in years(e)}) > 1:
-                rows = [e for e in rows if set(years(e)) >= {"A", "C"}]     # 사순 3주일 「가, 다해」
         if not rows:
             sys.exit(f"사이트에서 찾지 못했습니다: {c['day']} {cycle}")
         return [polish(e["text"], e["ending"]) for e in rows]
@@ -115,6 +114,13 @@ def main(src):
              "#", "#     #날 이름          기도서 41~84쪽의 이름 그대로",
              "#     주기|본문         주기는 가·나·다·주간·전부", ""]
     for c in doc["collects"]:
+        if c["day"] == "사순 3주일" and c["rubric"] == "가, 다해":
+            # 가해와 다해가 같은 기도를 쓴다. 나해에도 이 말이 보이지 않게 해마다 나누어 둔다
+            c["rubric"] = None
+            same = c["cycles"].pop(0)
+            c["cycles"] = [same | {"cycle": "가"}, c["cycles"][0], same | {"cycle": "다"}, *c["cycles"][1:]]
+        if c["rubric"]:
+            c["rubric"] = c["rubric"].replace("참조이 본기도", "참조. 이 본기도")
         lines.append(f"#{c['day']}")
         for cy in c["cycles"]:
             cy["texts"] = find(c, cy["cycle"])
@@ -145,7 +151,7 @@ def main(src):
     classes = json.loads((src / "commons.json").read_text(encoding="utf-8"))["classes"]
     for c in doc["commons"]:
         site = classes[COMMON[c["name"]]]["collect"]
-        c["text"] = polish(site["text"].replace("{name}을(를)", "( )를").replace("{name}", "( )"), site["ending"])
+        c["text"] = polish(site["text"].replace("{name}을(를)", "( )을/를").replace("{name}", "( )"), site["ending"])
     doc["source"] = "대한성공회 기도서 「축일 본기도」. 문구와 맺음말은 viamedia.anglican.kr을 따른다."
     path.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     print(sum(len(cy["texts"]) for c in json.loads((DATA / "collects.json").read_text(encoding="utf-8"))["collects"]
