@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   OfficeView, defaultReadingMask, optionGroups, optionLabel, preferredOption,
-  readingChoices, speechChunks, toggleReadingMask,
+  readingChoices, secondOption, speechChunks, toggleReadingMask,
 } from '../components/OfficeView'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
 import { collectChoices, isFeastDay } from '../lib/collects'
@@ -111,7 +111,8 @@ export function OfficePage({
           {groups.length > 0 && (
             <div className="mb-4 grid gap-3">
               {groups.map((g, gi) => (
-                <label key={g.id} className="block text-sm">
+                <div key={g.id} className="grid gap-3">
+                <label className="block text-sm">
                   <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>
                     {g.section || '선택'}
                     {/* 밤기도 본기도처럼 같은 절에 선택 묶음이 둘일 때 구분해 준다 */}
@@ -129,6 +130,23 @@ export function OfficePage({
                     ))}
                   </select>
                 </label>
+                {g.two && (
+                  <label className="block text-sm">
+                    <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>둘째 시편</span>
+                    <select
+                      className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
+                      style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                      value={secondOption(g.id, pickOf(g), chosen)}
+                      onChange={(e) => choose(`${g.id}-2`, Number(e.target.value))}
+                    >
+                      <option value={-1}>하지 않음</option>
+                      {g.options.map((o, oi) => oi !== pickOf(g) && (
+                        <option key={o.n} value={oi}>{o.n}) {optionLabel(o)}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                </div>
               ))}
             </div>
           )}

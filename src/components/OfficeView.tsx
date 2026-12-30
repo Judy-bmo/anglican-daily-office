@@ -62,7 +62,7 @@ export function optionLabel(o: OptionItem): string {
 }
 type PlanItem =
   | { kind: 'block'; block: OfficeBlock }
-  | { kind: 'options'; id: string; notes: OfficeBlock[]; options: OptionItem[] }
+  | { kind: 'options'; id: string; notes: OfficeBlock[]; options: OptionItem[]; two: boolean }
 
 /**
  * 예식문을 화면에 그릴 순서로 정리한다.
@@ -79,7 +79,12 @@ export function buildPlan(blocks: OfficeBlock[]): PlanItem[] {
   let pendingNote: OfficeBlock | undefined
 
   const flush = () => {
-    if (group?.length) plan.push({ kind: 'options', id: `opt-${plan.length}`, notes, options: group })
+    if (group?.length) {
+      // 「아래 시편 중 한두 편을 낭송한다」 — 둘째는 골라도 되고 안 골라도 된다
+      const lead = plan[plan.length - 1]
+      const two = lead?.kind === 'block' && lead.block.type === 'rubric' && /한두 편/.test(lead.block.text ?? '')
+      plan.push({ kind: 'options', id: `opt-${plan.length}`, notes, options: group, two })
+    }
     group = null
     notes = []
     pendingNote = undefined
@@ -129,6 +134,12 @@ export function preferredOption(options: OptionItem[], day: ChurchDay): number {
   const i = options.findIndex((o) => /부활송가|Pascha/i.test(o.title))
   if (i >= 0) return easter ? i : 0
   return 0
+}
+
+/** 둘째로 고른 시편. 고르지 않았거나 첫째와 같으면 -1 */
+export function secondOption(id: string, first: number, chosen: Record<string, number>): number {
+  const at = chosen[`${id}-2`] ?? -1
+  return at === first ? -1 : at
 }
 
 /** 즐겨찾기에 담을 이름 — 라틴어 첫 구절은 뗀다. '시편 95편(Venite)' → '시편 95편' */
@@ -469,10 +480,37 @@ export function OfficeView({
     )
   }
 
+  /** 고른 선택지 하나의 표제와 본문 */
+  const optionBody = (opt: OptionItem, id: string) => (
+    <>
+      {opt.note && (
+        <p className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{opt.note.text}</p>
+      )}
+      {isContentOption(opt.title) ? (
+        // 성서소구·본기도처럼 표제 자리에 본문이 통째로 온 경우:
+        // 이름표가 아니라 낭송할 글이므로 일반 본문처럼 보여 준다.
+        <p className="prayer-text my-2">
+          <span className="mr-2 text-sm tabular-nums" style={{ color: 'var(--ink-faint)' }}>
+            {opt.n})
+          </span>
+          {opt.title}
+        </p>
+      ) : (
+        <h4 className="mb-2 text-[0.95em]" style={{ color: 'var(--accent)' }}>{opt.n}) {opt.title}</h4>
+      )}
+      {opt.blocks.some((b) => b.type === 'verse') ? (
+        <Selectable reference={chantName(opt.title)} text={chantText(opt.blocks)} color={day.color}
+                    type={opt.title.startsWith('시편') ? 'psalm' : 'canticle'}>
+          {opt.blocks.map((b, bi) => renderBlock(b, `${id}-${bi}`))}
+        </Selectable>
+      ) : opt.blocks.map((b, bi) => renderBlock(b, `${id}-${bi}`))}
+    </>
+  )
+
   /** 선택지 묶음 하나를 그린다. */
   const renderOptions = (item: Extract<PlanItem, { kind: 'options' }>) => {
     const pick = chosen[item.id] ?? preferredOption(item.options, day)
-    const opt = item.options[pick]
+    const second = item.two ? secondOption(item.id, pick, chosen) : -1
     return (
       <div key={item.id} className="office-section my-4">
         {item.notes.map((n, ni) => (
@@ -496,30 +534,30 @@ export function OfficeView({
             </select>
           </div>
         )}
-        {opt.note && (
-          <p className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{opt.note.text}</p>
+        {optionBody(item.options[pick], item.id)}
+        {item.two && (
+          <div className="no-print mt-6 mb-3">
+            <label className="mb-1 block text-sm" style={{ color: 'var(--ink-muted)' }} htmlFor={`${item.id}-2`}>
+              둘째 시편
+            </label>
+            <select
+              id={`${item.id}-2`}
+              className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
+              style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+              value={second}
+              onChange={(e) => onChoose(`${item.id}-2`, Number(e.target.value))}
+            >
+              <option value={-1}>하지 않음</option>
+              {item.options.map((o, oi) => oi !== pick && (
+                <option key={o.n} value={oi}>{o.n}) {optionLabel(o)}</option>
+              ))}
+            </select>
+          </div>
         )}
-        {isContentOption(opt.title) ? (
-          // 성서소구·본기도처럼 표제 자리에 본문이 통째로 온 경우:
-          // 이름표가 아니라 낭송할 글이므로 일반 본문처럼 보여 준다.
-          <p className="prayer-text my-2">
-            <span className="mr-2 text-sm tabular-nums" style={{ color: 'var(--ink-faint)' }}>
-              {opt.n})
-            </span>
-            {opt.title}
-          </p>
-        ) : (
-          <h4 className="mb-2 text-[0.95em]" style={{ color: 'var(--accent)' }}>{opt.n}) {opt.title}</h4>
-        )}
-        {opt.blocks.some((b) => b.type === 'verse') ? (
-          <Selectable reference={chantName(opt.title)} text={chantText(opt.blocks)} color={day.color}
-                      type={opt.title.startsWith('시편') ? 'psalm' : 'canticle'}>
-            {opt.blocks.map((b, bi) => renderBlock(b, `${item.id}-${bi}`))}
-          </Selectable>
-        ) : opt.blocks.map((b, bi) => renderBlock(b, `${item.id}-${bi}`))}
+        {second >= 0 && optionBody(item.options[second], `${item.id}-2`)}
         {showOtherOptions && (
           <div className="print-only">
-            {item.options.filter((_, oi) => oi !== pick).map((o) => (
+            {item.options.filter((_, oi) => oi !== pick && oi !== second).map((o) => (
               <p key={o.n} className="text-sm" style={{ color: 'var(--ink-muted)' }}>
                 다른 선택: {o.n}) {optionLabel(o)}
               </p>
@@ -677,9 +715,13 @@ export function speechChunks(
         chosen[item.id] ?? preferredOption(item.options, day),
         item.options.length - 1,
       )
-      const opt = item.options[at]
-      out.push({ id: `${item.id}-h`, text: speechText(opt.title) })
-      opt.blocks.forEach((b, bi) => push(b, `${item.id}-${bi}`))
+      const read = (opt: OptionItem, id: string) => {
+        out.push({ id: `${id}-h`, text: speechText(opt.title) })
+        opt.blocks.forEach((b, bi) => push(b, `${id}-${bi}`))
+      }
+      read(item.options[at], item.id)
+      const second = item.two ? secondOption(item.id, at, chosen) : -1
+      if (second >= 0) read(item.options[second], `${item.id}-2`)
     } else {
       push(item.block, String(i))
     }
@@ -693,6 +735,8 @@ export interface OptionGroup {
   /** 이 묶음이 속한 절 (예: '시편송가', '성서소구') */
   section: string
   options: OptionItem[]
+  /** 둘째도 고를 수 있는 묶음 (낮기도·밤기도의 시편) */
+  two: boolean
 }
 
 export function optionGroups(blocks: OfficeBlock[]): OptionGroup[] {
@@ -703,7 +747,7 @@ export function optionGroups(blocks: OfficeBlock[]): OptionGroup[] {
       if (item.block.type === 'section') section = item.block.title ?? ''
       continue
     }
-    if (item.options.length > 1) out.push({ id: item.id, section, options: item.options })
+    if (item.options.length > 1) out.push({ id: item.id, section, options: item.options, two: item.two })
   }
   return out
 }

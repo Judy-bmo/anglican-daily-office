@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { buildPlan, isContentOption, optionLabel, optionWhen, preferredOption, speechChunks } from '../components/OfficeView'
+import { buildPlan, isContentOption, optionGroups, optionLabel, optionWhen, preferredOption, speechChunks } from '../components/OfficeView'
 import { describeDay } from './churchCalendar'
 import type { OfficeDoc } from './types'
 
@@ -183,5 +183,23 @@ describe('낭독 구간', () => {
     expect(부활).toContain('과월절 어린 양')
     const 연중 = speechChunks(morning, describeDay('2026-08-29')).map((c) => c.text).join(' ')
     expect(연중).toContain('어서 와 주님께 기쁜 노래')
+  })
+})
+
+describe('둘째 시편', () => {
+  it('「한두 편」이라고 한 낮기도와 밤기도의 시편에서만 고를 수 있다', () => {
+    const two = offices.flatMap((o) => optionGroups(o.blocks).filter((g) => g.two).map((g) => `${o.office}:${g.options.length}`))
+    expect(two).toEqual(['noon:3', 'night:4'])
+  })
+
+  it('고르면 첫째 뒤에 이어 읽고, 고르지 않거나 첫째와 같으면 한 편만 읽는다', () => {
+    const night = by.get('night')!
+    const day = describeDay('2026-12-30')
+    const id = optionGroups(night.blocks).find((g) => g.two)!.id
+    const titles = (c: Record<string, number>) =>
+      speechChunks(night, day, c).filter((x) => x.id.startsWith(id) && x.id.endsWith('-h')).map((x) => x.text)
+    expect(titles({})).toHaveLength(1)
+    expect(titles({ [`${id}-2`]: 3 })).toHaveLength(2)
+    expect(titles({ [id]: 3, [`${id}-2`]: 3 })).toHaveLength(1)
   })
 })
