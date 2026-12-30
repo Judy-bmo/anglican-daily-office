@@ -179,10 +179,20 @@ export async function fetchPassage(raw: string): Promise<Passage> {
         const resumed = ref.bookId === 'dan' && ch === 3
           ? data.verses.findIndex((v, i) => i > 0 && v.number < data.verses[i - 1].number) : -1
         const inSong = (i: number) => resumed > 0 && i < resumed && data.verses[i].number >= 24
+        // 공동번역은 이사 41:6-7을 40장 19절 뒤로 옮겨 싣는 식으로 다른 장의 절을
+        // 끼워 넣기도 한다. 그런 절은 앞뒤 절을 모두 읽을 때만 함께 읽는다.
+        const inRange = (i: number) => data.verses[i].number >= from && data.verses[i].number <= to
+        const isMoved = (i: number) => (data.verses[i].chapter_ref ?? ch) !== ch
+        const movedInRange = (i: number) => {
+          let a = i, b = i
+          while (a >= 0 && isMoved(a)) a--
+          while (b < data.verses.length && isMoved(b)) b++
+          return (a < 0 || inRange(a)) && (b === data.verses.length || inRange(b))
+        }
         for (const [i, v] of data.verses.entries()) {
-          if (v.number < from || v.number > to || inSong(i)) continue
+          if (inSong(i) || !(isMoved(i) ? movedInRange(i) : inRange(i))) continue
           verses.push({
-            chapter: ch,
+            chapter: v.chapter_ref ?? ch,
             number: v.number,
             text: verseText(v, keepLines),
             paragraphBreak: v.segments.some((s) => s.paragraph_break),

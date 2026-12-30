@@ -45,7 +45,8 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/data/bible/'),
-            handler: 'CacheFirst',
+            // 저장해 둔 본문을 먼저 보여 주고 뒤에서 새로 받아, 고친 본문이 닿게 한다
+            handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'bible-chapters',
               expiration: { maxEntries: 1400, maxAgeSeconds: 60 * 60 * 24 * 365 },

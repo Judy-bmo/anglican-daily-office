@@ -93,6 +93,8 @@ export interface BibleSegment {
 
 export interface BibleVerse {
   number: number
+  /** 다른 장에서 옮겨 온 절이면 원래 장 번호 */
+  chapter_ref?: number
   segments: BibleSegment[]
   notes?: Array<{ id: string; anchor: string; body: string }>
 }

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """「공동번역성서 개정판」 본문 내려받기.
 
-대한성공회가 운영하는 공개 웹앱(bible.anglican.kr)의 장별 JSON을 그대로 받는다.
+대한성공회가 운영하는 공개 웹앱(viamedia.anglican.kr)의 장별 JSON을 그대로 받는다.
 파이썬 표준 라이브러리의 TLS 조합이 이 서버와 맞지 않는 환경이 있어 curl을 쓴다.
 서버에 부담을 주지 않도록 동시 요청을 4개로 제한한다.
 """
@@ -10,7 +10,7 @@ import json, subprocess, pathlib, sys, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "data" / "bible"
 BOOKS = ROOT / "public" / "data" / "bible-books.json"
-BASE = "https://bible.anglican.kr/data"
+BASE = "https://viamedia.anglican.kr/data"
 
 OUT.mkdir(parents=True, exist_ok=True)
 if not BOOKS.exists():
