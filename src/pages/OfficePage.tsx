@@ -5,6 +5,8 @@ import {
 } from '../components/OfficeView'
 import { assignedCanticles, canticleLabel, usesFeastCanticles } from '../lib/canticles'
 import { collectChoices } from '../lib/collects'
+import { FontSizeButtons, type FontSizeProps } from '../components/FontSizeButtons'
+import { TopBar } from '../components/TopBar'
 import { TtsBar } from '../components/TtsBar'
 import { formatKoreanDate } from '../components/DayHeader'
 import { officePrintTitle, printWithTitle } from '../lib/print'
@@ -13,7 +15,7 @@ import { readingChoices } from '../lib/lectionary'
 import type { AppData } from '../lib/useApp'
 import type { OfficeDoc } from '../lib/types'
 
-interface Props {
+interface Props extends FontSizeProps {
   doc: OfficeDoc
   daily: Daily
   data: AppData
@@ -26,6 +28,7 @@ interface Props {
 
 export function OfficePage({
   doc, daily, data, showBibleText, speechRate, completed, onToggleComplete, onBack,
+  fontScale, onFontScale,
 }: Props) {
   const { day, lectionary } = daily
   const [speakingId, setSpeakingId] = useState<string | null>(null)
@@ -73,19 +76,24 @@ export function OfficePage({
 
   return (
     <div>
-      <div className="no-print mb-5 flex items-center justify-between">
+      <TopBar>
         <button className="tap -ml-2 px-2 text-sm" style={{ color: 'var(--ink-muted)' }} onClick={onBack}>
           ← 오늘
         </button>
+        <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
         <button
-          className="tap px-2 text-sm"
+          className="tap -mr-2 px-2 text-sm"
           style={{ color: printOpen ? 'var(--accent)' : 'var(--ink-muted)' }}
           aria-expanded={printOpen}
-          onClick={() => setPrintOpen((v) => !v)}
+          onClick={() => {
+            // 고르는 칸은 맨 위에 열리므로, 읽던 중에 눌러도 보이게 올라간다
+            if (!printOpen) window.scrollTo(0, 0)
+            setPrintOpen(!printOpen)
+          }}
         >
           인쇄 · PDF
         </button>
-      </div>
+      </TopBar>
 
       <header className="mb-6">
         <p className="text-sm" style={{ color: 'var(--ink-muted)' }}>

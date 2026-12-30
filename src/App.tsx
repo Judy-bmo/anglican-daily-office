@@ -31,6 +31,8 @@ export default function App() {
   const { todays, streak, toggle } = useRecords(date, settings.streakThreshold)
   useSeasonColor(daily?.day.color)
 
+  const fontSize = { fontScale: settings.fontScale, onFontScale: (fontScale: number) => update({ fontScale }) }
+
   const doc = useMemo(() => data?.offices.find((o) => o.office === office), [data, office])
 
   const shiftDay = useCallback((delta: number) => {
@@ -96,13 +98,14 @@ export default function App() {
             completed={todays.has(office)}
             onToggleComplete={() => toggle(office)}
             onBack={() => setView('today')}
+            {...fontSize}
           />
         )}
-        {view === 'guide' && <GuidePage onBack={() => setView('today')} />}
+        {view === 'guide' && <GuidePage onBack={() => setView('today')} {...fontSize} />}
         {view === 'calendar' && (
           <CalendarPage date={date} data={data} onPick={(d) => { setDate(d); setView('today') }} />
         )}
-        {view === 'favorites' && <FavoritesPage color={daily.day.color} />}
+        {view === 'favorites' && <FavoritesPage color={daily.day.color} {...fontSize} />}
         {view === 'settings' && <SettingsPage settings={settings} update={update} />}
       </main>
 

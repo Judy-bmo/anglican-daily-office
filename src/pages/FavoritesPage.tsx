@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FontSizeButtons, type FontSizeProps } from '../components/FontSizeButtons'
 import { listFavorites, removeFavorite, type Favorite } from '../lib/storage'
 import { shareCard } from '../lib/shareCard'
 import { splitVerseMarks } from '../lib/verseMarks'
@@ -61,7 +62,7 @@ function renderVerses(text: string) {
 
 const TYPE_LABEL = { psalm: '시편', reading: '독서', canticle: '송가', prayer: '기도문' } as const
 
-export function FavoritesPage({ color }: { color: LiturgicalColor }) {
+export function FavoritesPage({ color, fontScale, onFontScale }: { color: LiturgicalColor } & FontSizeProps) {
   const [items, setItems] = useState<Favorite[]>([])
   useEffect(() => { listFavorites().then(setItems) }, [])
 
@@ -78,7 +79,10 @@ export function FavoritesPage({ color }: { color: LiturgicalColor }) {
 
   return (
     <div>
-      <h1 className="mb-6 text-[1.5em] font-semibold">즐겨찾기 <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{items.length}</span></h1>
+      <div className="mb-6 flex items-center justify-between gap-2">
+        <h1 className="text-[1.5em] font-semibold">즐겨찾기 <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{items.length}</span></h1>
+        <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
+      </div>
       <ul className="space-y-4">
         {items.map((f) => (
           <li key={f.id} className="rounded-2xl border p-5" style={{ borderColor: 'var(--rule)' }}>
