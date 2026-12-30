@@ -142,9 +142,6 @@ export function chantText(blocks: Array<{ n?: number | string; marker?: string; 
     .join('\n')
 }
 
-/** 저녁기도 시작송가 — 절 번호 없이 이름 한 줄 뒤에 본문이 이어진다 */
-const PHOS_HILARON = /^은혜로운 빛이여\s*\(/
-
 /* ─────────  본문 렌더링  ───────── */
 
 interface Props {
@@ -571,10 +568,10 @@ export function OfficeView({
       continue
     }
 
-    // 고르는 묶음이 아닌 자리에 놓인 송가 — 저녁기도 「은혜로운 빛이여」, 밤기도 「시므온송가」
+    // 고르는 묶음이 아닌 자리에 놓인 송가 — 밤기도 「시므온송가」.
+    // 저녁기도 시작송가 「은혜로운 빛이여」는 눌리지 않게 둔다.
     const chant = item.kind === 'block'
-      && ((isSection && title.endsWith('송가') && plan[i + 1]?.kind === 'block')
-          || PHOS_HILARON.test(item.block.text ?? ''))
+      && isSection && title.endsWith('송가') && title !== '시작송가' && plan[i + 1]?.kind === 'block'
     if (!slot && chant) {
       const lines: OfficeBlock[] = []
       while (i + 1 + lines.length < plan.length) {
