@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import type { Psalm } from './types'
 
 /**
  * PDF는 양쪽 맞추기 조판이라 줄 끝에 공백 글리프가 남지 않는다. 그래서 줄이
@@ -108,4 +109,10 @@ describe('문장부호 둘레 공백', () => {
   it('인용을 맺는 자리가 뒤집혀 있지 않다', () => {
     expect(본문.match(/[“‘][.,!?]/g) ?? []).toEqual([])
   })
+})
+
+it('시편의 「야훼」는 기도서에 있는 네 절에만 나온다', () => {
+  const { psalms }: { psalms: Psalm[] } = JSON.parse(readFileSync('public/data/psalter.json', 'utf8'))
+  const found = psalms.flatMap((p) => p.verses.filter((v) => v.text?.includes('야훼')).map((v) => `${p.number}:${v.n}`))
+  expect(found).toEqual(['20:7', '81:10', '83:18', '113:5'])
 })
