@@ -103,9 +103,9 @@ export function CalendarPage({ date, data, onPick }: Props) {
     <div>
       <div className="no-print">
       <div className="mb-5 flex items-center justify-between">
-        <button className="tap px-3" style={{ color: 'var(--ink-muted)' }} onClick={() => shiftMonth(-1)}>←</button>
+        <button className="btn" aria-label="지난달" onClick={() => shiftMonth(-1)}>←</button>
         <h1 className="text-[1.3em] font-semibold">{year}년 {month}월</h1>
-        <button className="tap px-3" style={{ color: 'var(--ink-muted)' }} onClick={() => shiftMonth(1)}>→</button>
+        <button className="btn" aria-label="다음 달" onClick={() => shiftMonth(1)}>→</button>
       </div>
 
       {/* 보기 전환은 왼쪽에 묶고 인쇄는 오른쪽에 따로 둔다 — 좁은 화면에서도 한 줄에 들어간다 */}
@@ -116,16 +116,12 @@ export function CalendarPage({ date, data, onPick }: Props) {
               key={m}
               onClick={() => setMode(m)}
               aria-pressed={mode === m}
-              className="tap shrink-0 whitespace-nowrap rounded-full px-4 py-1.5"
-              style={mode === m
-                ? { background: 'var(--accent)', color: 'var(--paper)' }
-                : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
+              className="btn shrink-0"
             >{m === 'grid' ? '달력' : '독서 목록'}</button>
           ))}
         </div>
         <button
-          className="tap shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5"
-          style={{ borderColor: 'var(--rule)', color: 'var(--ink-muted)' }}
+          className="btn shrink-0"
           aria-label={mode === 'grid'
             ? '이번 달 독서를 달력 모양으로 인쇄'
             : '이번 달 독서를 날짜별 목록으로 인쇄'}

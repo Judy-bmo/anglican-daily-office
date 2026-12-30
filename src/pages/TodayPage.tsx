@@ -25,10 +25,10 @@ export function TodayPage({ daily, completed, streak, threshold, onOpen, onShift
   const { day, feasts, lectionary } = daily
   return (
     <div>
-      <nav className="no-print -mx-2 mb-3 flex items-center justify-between text-sm">
-        <button className="tap px-2" style={{ color: 'var(--ink-muted)' }} onClick={() => onShiftDay(-1)}>← 어제</button>
+      <nav className="no-print mb-5 flex items-center justify-between text-sm">
+        <button className="btn" onClick={() => onShiftDay(-1)}>← 어제</button>
         {!isToday && <span style={{ color: 'var(--accent)' }}>다른 날 보기</span>}
-        <button className="tap px-2" style={{ color: 'var(--ink-muted)' }} onClick={() => onShiftDay(1)}>내일 →</button>
+        <button className="btn" onClick={() => onShiftDay(1)}>내일 →</button>
       </nav>
 
       <DayHeader day={day} feasts={feasts} />
@@ -66,7 +66,7 @@ export function TodayPage({ daily, completed, streak, threshold, onOpen, onShift
         })}
       </ul>
 
-      <button className="no-print tap mt-3 px-2 text-sm" style={{ color: 'var(--accent)' }} onClick={onGuide}>
+      <button className="no-print btn mt-4" onClick={onGuide}>
         성무일과 지침 →
       </button>
 

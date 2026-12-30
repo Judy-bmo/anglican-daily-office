@@ -110,8 +110,8 @@ export default function App() {
       </main>
 
       <nav
-        className="no-print fixed inset-x-0 bottom-0 border-t backdrop-blur"
-        style={{ borderColor: 'var(--rule)', background: 'color-mix(in srgb, var(--paper) 92%, transparent)' }}
+        className="no-print fixed inset-x-0 bottom-0 border-t"
+        style={{ borderColor: 'color-mix(in srgb, var(--control) 45%, transparent)', background: 'var(--bar)' }}
         aria-label="주요 화면"
       >
         <ul className="mx-auto flex max-w-2xl">
@@ -123,7 +123,7 @@ export default function App() {
                   onClick={() => setView(n.id)}
                   aria-current={active ? 'page' : undefined}
                   className="tap flex w-full flex-col items-center gap-0.5 py-3 text-xs"
-                  style={{ color: active ? 'var(--accent)' : 'var(--ink-faint)' }}
+                  style={{ color: active ? 'var(--accent)' : 'var(--ink-muted)', fontWeight: active ? 700 : undefined }}
                 >
                   <span aria-hidden className="text-base">{n.icon}</span>
                   {n.label}

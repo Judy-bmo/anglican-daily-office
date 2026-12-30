@@ -100,7 +100,7 @@ export function FavoritesPage({ color, fontScale, onFontScale }: { color: Liturg
             <div className="no-print mt-3 flex gap-2 text-sm">
               <button
                 className="tap rounded-full border px-4 py-1.5"
-                style={{ borderColor: 'var(--rule)', color: 'var(--accent)' }}
+                style={{ borderColor: 'var(--control)', color: 'var(--accent)' }}
                 onClick={() => shareCard({
                   text: tidyFavoriteText(f.text, f.type, f.reference),
                   reference: f.reference,

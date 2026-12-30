@@ -119,7 +119,7 @@ export function InstallPrompt() {
 
         <button
           className="tap mt-3 w-full rounded-xl py-3 text-sm"
-          style={{ border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
+          style={{ border: '1px solid var(--control)', color: 'var(--ink)', background: 'var(--paper-raised)' }}
           onClick={close}
         >
           그냥 둘러보기

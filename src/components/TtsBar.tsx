@@ -31,7 +31,7 @@ export function TtsBar({ chunks, rate, onSpeaking }: Props) {
       className="tap rounded-full px-4 py-2 text-sm"
       style={primary
         ? { background: 'var(--accent)', color: 'var(--paper)' }
-        : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
+        : { border: '1px solid var(--control)', color: 'var(--ink)', background: 'var(--paper-raised)' }}
     >{label}</button>
   )
 

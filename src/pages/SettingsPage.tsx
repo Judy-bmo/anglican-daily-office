@@ -107,7 +107,7 @@ export function SettingsPage({ settings, update }: { settings: Settings; update:
             </label>
           ))}
           <button className="tap mt-1 self-start rounded-full border px-4 py-2 text-sm"
-                  style={{ borderColor: 'var(--rule)', color: 'var(--accent)' }}
+                  style={{ borderColor: 'var(--control)', color: 'var(--accent)' }}
                   onClick={askNotification}>알림 권한 요청</button>
           {cacheState && <p className="text-sm" style={{ color: 'var(--ink-muted)' }}>{cacheState}</p>}
         </div>
@@ -117,7 +117,7 @@ export function SettingsPage({ settings, update }: { settings: Settings; update:
            hint={`예식문·시편·성서정과는 이미 기기에 저장되어 있습니다. 성서 본문 1,329장은 읽은 곳부터 저장되며, 여기서 한꺼번에 받아 둘 수도 있습니다.${cached !== null ? ` (현재 ${cached}장 저장됨)` : ''}`}>
         <button
           className="tap rounded-full border px-4 py-2 text-sm"
-          style={{ borderColor: 'var(--rule)', color: 'var(--accent)' }}
+          style={{ borderColor: 'var(--control)', color: 'var(--accent)' }}
           disabled={warming !== null}
           onClick={async () => {
             setWarming('내려받는 중… 0%')

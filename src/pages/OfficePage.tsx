@@ -77,13 +77,12 @@ export function OfficePage({
   return (
     <div>
       <TopBar>
-        <button className="tap -ml-2 px-2 text-sm" style={{ color: 'var(--ink-muted)' }} onClick={onBack}>
+        <button className="btn" onClick={onBack}>
           ← 오늘
         </button>
         <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
         <button
-          className="tap -mr-2 px-2 text-sm"
-          style={{ color: printOpen ? 'var(--accent)' : 'var(--ink-muted)' }}
+          className="btn"
           aria-expanded={printOpen}
           onClick={() => {
             // 고르는 칸은 맨 위에 열리므로, 읽던 중에 눌러도 보이게 올라간다
@@ -130,7 +129,7 @@ export function OfficePage({
                   </span>
                   <select
                     className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                    style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                    style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                     value={pickOf(g)}
                     onChange={(e) => choose(g.id, Number(e.target.value))}
                   >
@@ -144,7 +143,7 @@ export function OfficePage({
                     <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>둘째 시편</span>
                     <select
                       className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                      style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                      style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                       value={secondOption(g.id, pickOf(g), chosen)}
                       onChange={(e) => choose(`${g.id}-2`, Number(e.target.value))}
                     >
@@ -177,7 +176,7 @@ export function OfficePage({
                       className="tap rounded-full px-4 py-1.5 text-sm"
                       style={on
                         ? { background: 'var(--accent)', color: 'var(--paper)' }
-                        : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
+                        : { border: '1px solid var(--control)', color: 'var(--ink)', background: 'var(--paper-raised)' }}
                     >
                       {c.slot})
                       <span className="ml-2 text-[0.85em]" style={{ opacity: 0.75 }}>{c.reference}</span>
@@ -197,7 +196,7 @@ export function OfficePage({
                   </span>
                   <select
                     className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                    style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                    style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                     value={cantAt(slot)}
                     onChange={(e) => choose(`cant-${slot + 1}`, Number(e.target.value))}
                   >
@@ -216,7 +215,7 @@ export function OfficePage({
               <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>오늘의 본기도</span>
               <select
                 className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-                style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                 value={Math.min(chosen['collect'] ?? 0, collects.length - 1)}
                 onChange={(e) => choose('collect', Number(e.target.value))}
               >

@@ -313,7 +313,7 @@ export function OfficeView({
       <select
         id={id}
         className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-        style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+        style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
         value={value}
         onChange={(e) => onChoose(id, Number(e.target.value))}
       >
@@ -391,7 +391,7 @@ export function OfficeView({
                 className="tap rounded-full px-4 py-1.5 text-sm"
                 style={on(i)
                   ? { background: 'var(--accent)', color: 'var(--paper)' }
-                  : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
+                  : { border: '1px solid var(--control)', color: 'var(--ink)', background: 'var(--paper-raised)' }}
               >
                 {c.slot})
                 <span className="ml-2 text-[0.85em]" style={{ opacity: 0.75 }}>{c.reference}</span>
@@ -484,7 +484,7 @@ export function OfficeView({
             <select
               id={item.id}
               className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+              style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
               value={pick}
               onChange={(e) => onChoose(item.id, Number(e.target.value))}
             >
@@ -503,7 +503,7 @@ export function OfficeView({
             <select
               id={`${item.id}-2`}
               className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+              style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
               value={second}
               onChange={(e) => onChoose(`${item.id}-2`, Number(e.target.value))}
             >

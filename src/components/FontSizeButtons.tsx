@@ -18,7 +18,7 @@ export function FontSizeButtons({ fontScale, onFontScale }: FontSizeProps) {
     return (
       <button
         type="button"
-        className="tap disabled:opacity-35"
+        className="min-h-[42px] min-w-[48px] disabled:opacity-35"
         style={{ fontSize: direction === 1 ? '20px' : '15px' }}
         aria-label={direction === 1 ? '글자 크게' : '글자 작게'}
         disabled={next === undefined}
@@ -29,10 +29,10 @@ export function FontSizeButtons({ fontScale, onFontScale }: FontSizeProps) {
     )
   }
   return (
-    <div ref={box} role="group" aria-label="글자 크기" className="no-print flex shrink-0 items-center"
-         style={{ color: 'var(--ink)' }}>
+    <div ref={box} role="group" aria-label="글자 크기" className="no-print flex shrink-0 items-center rounded-full border"
+         style={{ color: 'var(--ink)', borderColor: 'var(--control)', background: 'var(--paper-raised)' }}>
       {button(-1)}
-      <span aria-hidden className="h-4 w-px" style={{ background: 'var(--rule)' }} />
+      <span aria-hidden className="h-6 w-px" style={{ background: 'var(--control)' }} />
       {button(1)}
       <span className="sr-only" aria-live="polite">글자 크기 {Math.round(fontScale * 100)}%</span>
     </div>

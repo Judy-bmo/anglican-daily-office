@@ -9,7 +9,7 @@ export function GuidePage({ onBack, fontScale, onFontScale }: { onBack: () => vo
   return (
     <div>
       <TopBar>
-        <button className="tap -ml-2 px-2 text-sm" style={{ color: 'var(--ink-muted)' }} onClick={onBack}>
+        <button className="btn" onClick={onBack}>
           ← 오늘
         </button>
         <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
