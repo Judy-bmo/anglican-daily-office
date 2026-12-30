@@ -2,7 +2,7 @@
 """시편 문구(public/data/psalter.json)를 viamedia.anglican.kr의 「전례시편」으로 바꾼다.
 
 편과 쪽, 낭송 구분, 영광송은 parse_psalter.py가 만든 것을 그대로 두고 절의 본문만 바꾼다.
-사이트의 분명한 오자는 FIX에서 바로잡고, 문장이 빠진 두 곳은 KEEP에서 채운다.
+사이트의 분명한 오자는 FIX에서 바로잡고, 하느님을 부르는 말은 LORD에서 기도서대로 적는다. 문장이 빠진 두 곳은 KEEP에서 채운다.
 
     python3 tools/sync_psalter.py <lps-1.json … lps-150.json이 있는 폴더>
 """
@@ -32,6 +32,14 @@ FIX = {
     (139, 19): ("망하게 주소서", "망하게 하소서"),
     (148, 9): ("이 산 저산", "이 산 저 산"),
     (149, 5): ("찬치", "잔치"),
+}
+# 사이트는 「야훼」이나 기도서는 「주님」, 「주께서」인 절. 기도서를 따른다(2026-12-30 비모 결정).
+# 기도서에도 「야훼」인 20:7, 81:10, 83:18, 113:5는 그대로 둔다.
+LORD = {
+    (18, 18): ("야훼께서", "주께서"), (18, 21): ("야훼께서", "주께서"), (18, 30): ("야훼의", "주님의"),
+    (25, 15): ("야훼", "주님"), (64, 10): ("야훼에게서", "주님에게서"), (68, 26): ("야훼를", "주님을"),
+    (89, 6): ("야훼와", "주와"), (106, 25): ("야훼의", "주님의"), (106, 34): ("야훼의", "주님의"),
+    (107, 13): ("야훼께서", "주께서"), (144, 15): ("야훼를", "주님을"),
 }
 # 사이트에 뒷문장이 빠진 절. 기도서와 공동번역에는 모두 있어 앞서 쓰던 문장을 남긴다.
 KEEP = {
@@ -63,6 +71,9 @@ def main(src):
             if key in FIX and FIX[key][0] in text:
                 text = text.replace(*FIX[key])
                 used.add(key)
+            if key in LORD and LORD[key][0] in text:
+                text = text.replace(*LORD[key])
+                used.add(key)
             if key == (141, 5):
                 text = text.replace(" ○ ", " ") + KEEP[key]
             out.append({"n": n, "text": text})
@@ -71,7 +82,7 @@ def main(src):
         if parts:
             sys.exit(f"{num}편의 낭송 구분을 놓을 절이 없습니다: {parts}")
         p["verses"] = out
-    if missing := set(FIX) - used:
+    if missing := (set(FIX) | set(LORD)) - used:
         sys.exit(f"사이트 문구가 바뀌어 고칠 곳을 찾지 못했습니다: {sorted(missing)}")
     doc["source"] = "대한성공회 기도서 「시편」. 문구는 viamedia.anglican.kr의 「전례시편」을 따른다."
     doc["note"] = "○=구절 중간 쉼, ¶=한 절을 두 절로 나눔"
