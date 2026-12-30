@@ -97,6 +97,8 @@ function mustMove(day: ChurchDay): boolean {
     || (day.isSunday && ['advent', 'christmas', 'lent', 'easter'].includes(day.season))
 }
 
+const movedByYear = new WeakMap<FeastData['feastCollects'], Map<number, Map<string, FeastCollect>>>()
+
 /**
  * 그해에 제날 지키지 못하고 옮겨 지키는 주요축일 — 옮긴 날짜 → 축일.
  *
@@ -104,6 +106,11 @@ function mustMove(day: ChurchDay): boolean {
  * 지킨다 (29쪽). 옮긴 자리에 다른 주요축일이 있으면 그다음 날로 미룬다.
  */
 export function movedFeasts(year: number, { feasts, feastCollects }: FeastData): Map<string, FeastCollect> {
+  // 해마다 한 번만 셈한다
+  const years = movedByYear.get(feastCollects) ?? new Map<number, Map<string, FeastCollect>>()
+  movedByYear.set(feastCollects, years)
+  const known = years.get(year)
+  if (known) return known
   const majors = feastCollects.feasts.filter((c) => !c.secondary && rankOf(c, feasts) !== 'feast')
   const taken = new Set(majors.map((c) => isoDate(utc(year, c.month, c.day))))
   const moved = new Map<string, FeastCollect>()
@@ -116,6 +123,7 @@ export function movedFeasts(year: number, { feasts, feastCollects }: FeastData):
     taken.add(isoDate(d))
     moved.set(isoDate(d), c)
   }
+  years.set(year, moved)
   return moved
 }
 
