@@ -97,4 +97,19 @@ describe('성무일과 성서정과 매칭', () => {
     expect(resolveLectionary(describeDay('2026-01-05'), index)!.eve?.label).toBe('공현일 전일')
     expect(resolveLectionary(describeDay('2026-05-23'), index)!.eve?.label).toBe('강림 전일')
   })
+
+  it('전일 저녁에는 전일 정과의 시편을 쓴다', () => {
+    const r = resolveLectionary(describeDay('2025-12-24'), index)!
+    expect(r.eveningPsalms).toEqual(parsePsalmSpec(r.eve!.psalms!.morning))
+    expect(r.eveningPsalms).not.toEqual(r.morningPsalms)
+  })
+
+  it('날짜 지정 구간의 주일에도 제 항목이 있으면 그것을 쓴다', () => {
+    const label = (iso: string) => resolveLectionary(describeDay(iso), index)!.day.label
+    expect(label('2026-12-27')).toContain('성탄 1주일')
+    expect(label('2027-01-03')).toContain('성탄 2주일')
+    expect(label('2027-01-10')).toContain('연중 1주일')
+    expect(label('2028-01-02')).toContain('성탄 2주일')
+    expect(label('2030-01-06')).toBe('공현일')
+  })
 })

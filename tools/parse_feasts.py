@@ -87,10 +87,12 @@ WORDING = {
         "프란시스 사베리오(선교사, 동양의 수호성인, 1552년)",
 }
 
-# 기도서 29쪽: 사도·복음사가 축일 등은 본문에서 주요축일로 규정한다.
+# 고딕으로 찍힌 주요축일. 이름만 보고는 가릴 수 없다 — 디모테오와 디도(「사도 바울로의
+# 동역자」)와 「라틴 문 앞의 성 요한 사도」는 바탕체(축일)이고, 성십자가 · 한국인 순교자 ·
+# 설립 기념일 · 예루살렘의 성 야고보는 고딕(주요축일)이다. 32~38쪽 판면을 보고 적었다.
 MAJOR_BY_TEXT = re.compile(
-    r"사도|복음사가|죄없는 어린이|성\s*요셉|막달라 마리아|성\s*스테파노|성십자가|"
-    r"한인\s*순교자|성\s*니콜라|추수감사|설\s*명절|추석\s*명절")
+    r"^사도|복음사가|죄없는 어린이|성\s*요셉|막달라 마리아|성\s*스테파노|성\s*십자가의 날|"
+    r"한국인 순교자|성\s*니콜라|성모 방문|예루살렘의 성 야고보|대한성공회 설립 기념일")
 
 
 def rank_of(row):
@@ -149,7 +151,8 @@ def main():
                         feasts.append({"month": prev["month"], "day": prev["day"],
                                        "name": WORDING.get(NAME_FIXES.get(t, t),
                                                           NAME_FIXES.get(t, t)),
-                                       "rank": rank_of(row), "page": pno})
+                                       "rank": ("major" if MAJOR_BY_TEXT.search(t) else rank_of(row)),
+                                       "page": pno})
                     continue
                 notes.append({"month": month, "text": t})
 

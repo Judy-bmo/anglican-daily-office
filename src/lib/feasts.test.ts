@@ -50,4 +50,10 @@ describe('월별 축일 (기도서 32~38쪽)', () => {
   it('책에 하나뿐인 한자가 읽혔다', () => {
     expect(이름(7, 25)).toContain('사도 성 장(長) 야고보')
   })
+
+  it('고딕으로 찍힌 날만 주요축일이다', () => {
+    const 등급 = (m: number, d: number) => feasts.filter((f) => f.month === m && f.day === d).map((f) => f.rank)
+    for (const [m, d] of [[9, 14], [9, 26], [9, 29], [10, 23]]) expect(등급(m, d)).toContain('major')
+    for (const [m, d] of [[1, 26], [5, 6]]) expect(등급(m, d)).not.toContain('major')
+  })
 })

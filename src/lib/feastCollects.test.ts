@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { collectChoices, movedFeasts } from './collects'
+import { collectChoices, isFeastDay, movedFeasts } from './collects'
 import { addDays, describeDay, isoDate, utc } from './churchCalendar'
 
 const read = (f: string) => JSON.parse(readFileSync(`public/data/${f}.json`, 'utf8'))
@@ -11,6 +11,27 @@ const data = {
 }
 const labels = (iso: string) => collectChoices(data, describeDay(iso)).map((c) => c.label)
 const first = (iso: string) => labels(iso)[0]
+
+describe('송가의 「대축일, 주의 축일」 항목을 쓰는 날 (181쪽)', () => {
+  const cases: Array<[string, boolean]> = [
+    ['2026-05-14', true],    // 승천일
+    ['2026-06-04', true],    // 그리스도의 성체일
+    ['2027-03-25', false],   // 성목요일에 밀린 성모수태고지
+    ['2027-04-05', true],    // 옮겨 지키는 성모수태고지
+    ['2026-12-06', false],   // 대림 2주일에 밀린 성 니콜라
+    ['2026-12-07', true],
+    ['2026-01-26', false],   // 디모테오와 디도는 주요축일이 아니다
+    ['2026-09-29', true],
+  ]
+  it.each(cases)('%s → %s', (iso, expected) => {
+    expect(isFeastDay(data, describeDay(iso))).toBe(expected)
+  })
+})
+
+it('성탄일에는 낮·밤·새벽 본기도를 고를 수 있다', () => {
+  expect(collectChoices(data, describeDay('2026-12-25')).map((c) => c.title))
+    .toEqual(['성탄 낮', '성탄 밤', '성탄 새벽'])
+})
 
 describe('축일 본기도 (기도서 85~102쪽)', () => {
   it('마흔한 날과 성인 공통 여섯 갈래가 실려 있고 끝까지 맺어진다', () => {

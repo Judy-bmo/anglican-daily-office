@@ -174,8 +174,13 @@ export async function fetchPassage(raw: string): Promise<Passage> {
         const data = await loadChapter(ref.bookId, ch)
         const from = ch === r.startCh ? (r.startV ?? 1) : 1
         const to = ch === r.endCh ? (r.endV ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER
-        for (const v of data.verses) {
-          if (v.number < from || v.number > to) continue
+        // 다니엘 3장은 「세 젊은이의 노래」(24~90절) 뒤에 다시 24~33절이 온다.
+        // 정과가 가리키는 것은 뒤의 이야기이므로 끼어든 노래는 건너뛴다.
+        const resumed = ref.bookId === 'dan' && ch === 3
+          ? data.verses.findIndex((v, i) => i > 0 && v.number < data.verses[i - 1].number) : -1
+        const inSong = (i: number) => resumed > 0 && i < resumed && data.verses[i].number >= 24
+        for (const [i, v] of data.verses.entries()) {
+          if (v.number < from || v.number > to || inSong(i)) continue
           verses.push({
             chapter: ch,
             number: v.number,

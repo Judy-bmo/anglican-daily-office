@@ -21,6 +21,7 @@ from joinwords import join as join_lines
 SRC = "TalkFile_성공회-기도서2004년-판 (1) (2).pdf"
 FIRST, LAST = 41, 84
 
+CHRISTMAS = {"성탄 밤", "성탄 새벽", "성탄 낮"}
 SEASONS = {"대림절기", "성탄절기", "사순절기", "부활절기", "연중시기"}
 CYCLE = {"가해": "가", "나해": "나", "다해": "다", "주간": "주간", "가, 나, 다해": "전부",
          "가,나,다해": "전부"}
@@ -84,6 +85,11 @@ def main():
         if l["rubric"] and t in SEASONS:
             season, cur, cycle, prev_full = t, None, None, False
             rubric_open = False
+            continue
+        if t in CHRISTMAS:                         # 붉은 글씨라 지시문처럼 보이는 표제
+            cur = {"season": season, "day": t, "page": l["page"], "rubric": None, "cycles": []}
+            collects.append(cur)
+            cycle, prev_full, rubric_open = None, False, False
             continue
         if is_cycle(t):
             if cur is None:

@@ -157,7 +157,15 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
     }
   }
 
-  // 2) 날짜 지정 구간 (12/17 ~ 1/12)
+  // 2) 날짜 지정 구간 안에서도 성탄 1·2주일과 주의 세례주일은 표에 제 항목이 있다 (487~500쪽).
+  //    거룩한 이름 예수(1/1)와 공현일(1/6)은 주일보다 앞선다 (28쪽).
+  const ownSunday = day.isSunday && !(month === 1 && (date === 1 || date === 6))
+    && ((day.season === 'christmas' && day.week) || (day.season === 'ordinary' && day.week === 1))
+  if (!found && ownSunday) {
+    found = idx.byKey.get(seasonKeyOf(day)!)
+  }
+
+  // 3) 날짜 지정 구간 (12/17 ~ 1/12)
   if (!found && isDateRuleWindow(month, date)) {
     const fixed: Record<string, string> = { '12-25': '성탄일', '1-1': '거룩한 이름 예수(1월 1일)', '1-6': '공현일' }
     const label = fixed[`${month}-${date}`]
@@ -165,13 +173,13 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
     if (found) matchedBy = label ? 'special' : 'date'
   }
 
-  // 3) 절기·주차·요일
+  // 4) 절기·주차·요일
   if (!found) {
     const k = seasonKeyOf(day)
     if (k) found = idx.byKey.get(k)
   }
 
-  // 4) 승천일 다음 금·토처럼 표가 별도 이름으로 묶어 둔 경우
+  // 5) 승천일 다음 금·토처럼 표가 별도 이름으로 묶어 둔 경우
   if (!found && day.season === 'easter' && day.week === 6 && day.weekday >= 5) {
     found = idx.byLabel.get(`승천일 ${day.weekdayName}`)
     if (found) matchedBy = 'label'
@@ -179,6 +187,7 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
 
   if (!found) return null
 
+  const eve = eveOf(day, idx)
   const year: ReadingYear = found.readings['both'] ? 'both' : (String(day.weekdayCycle) as ReadingYear)
   return {
     day: found,
@@ -187,9 +196,10 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
     readings: found.readings[year] ?? found.readings['1'] ?? {},
     // 성탄주간 축일처럼 아침/저녁 시편이 따로 지정된 날은 그쪽을 쓴다
     morningPsalms: parsePsalmSpec(found.psalms?.morning ?? found.offices?.morning?.psalms),
+    // 큰 축일 전날 저녁에는 「전일」 정과의 시편을 쓴다
     eveningPsalms: parsePsalmSpec(
-      found.psalms?.evening ?? found.offices?.evening?.psalms ?? found.psalms?.morning),
-    eve: eveOf(day, idx),
+      eve?.psalms?.morning ?? found.psalms?.evening ?? found.offices?.evening?.psalms ?? found.psalms?.morning),
+    eve,
     offices: found.offices,
     alternates: found.alternates,
   }

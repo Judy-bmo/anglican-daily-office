@@ -28,6 +28,9 @@ _BARE_NUMBERED = re.compile(r"^(?:" + "|".join(NUMBERED) + r")\s*\d")
 _GOSPEL = re.compile(r"^(?:마태|마르|루가|요한)\s*\d")
 
 
+# 「또는 4:4-7」처럼 책 이름을 줄여 적은 대체 본문
+ALTERNATE_BOOK = {"주의 세례 전일": "갈라", "12월 31일": "야고"}
+
 def rejoin_book_number(cells):
     """열 경계에서 떨어져 나온 성서 권 번호를 되붙인다.
 
@@ -266,6 +269,13 @@ def main():
         d.pop("_parent", None)
         for k in ("offices", "alternates", "notes"):
             if not d[k]: d.pop(k)
+    # 쪽 번호가 붙거나 책 이름이 앞 줄에 남아 잘못 읽힌 인용
+    for d in days:
+        for r in d["readings"].values():
+            for k, v in r.items():
+                if v == "신명 16:18-20, 17:14-202": r[k] = "신명 16:18-20, 17:14-20"
+        if d["label"] in ALTERNATE_BOOK:
+            d["alternates"] = [f'{ALTERNATE_BOOK[d["label"]]} {a}' for a in d["alternates"]]
     json.dump({"source": "대한성공회 기도서(2004) 484~524쪽 「성무일과 성서정과표」", "days": days},
               open("public/data/lectionary.json", "w"), ensure_ascii=False, indent=1)
     kinds = {}
