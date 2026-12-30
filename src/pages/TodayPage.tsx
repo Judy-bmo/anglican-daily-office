@@ -18,12 +18,11 @@ interface Props {
   streak: number
   threshold: number
   onOpen: (office: OfficeId) => void
-  onOpenEucharist: () => void
   onShiftDay: (delta: number) => void
   isToday: boolean
 }
 
-export function TodayPage({ day, feasts, lectionary, completed, streak, threshold, onOpen, onOpenEucharist, onShiftDay, isToday }: Props) {
+export function TodayPage({ day, feasts, lectionary, completed, streak, threshold, onOpen, onShiftDay, isToday }: Props) {
   return (
     <div>
       <nav className="no-print mb-5 flex items-center justify-between text-sm">
@@ -66,18 +65,6 @@ export function TodayPage({ day, feasts, lectionary, completed, streak, threshol
           )
         })}
       </ul>
-
-      <button
-        onClick={onOpenEucharist}
-        className="tap mt-6 flex w-full items-center gap-4 rounded-2xl border p-5 text-left"
-        style={{ borderColor: 'var(--rule)' }}
-      >
-        <span aria-hidden className="text-lg" style={{ color: 'var(--accent)' }}>✠</span>
-        <span className="flex-1">
-          <span className="block text-[1.05em]">감사성찬례 1형식</span>
-          <span className="block text-sm" style={{ color: 'var(--ink-muted)' }}>성찬기도부터 영성체 후 기도까지</span>
-        </span>
-      </button>
 
       {lectionary && (
         <section className="mt-9 rounded-2xl border p-5" style={{ borderColor: 'var(--rule)' }}>
