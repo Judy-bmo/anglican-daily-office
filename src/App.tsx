@@ -27,9 +27,9 @@ export default function App() {
   const [view, setView] = useState<View>('today')
   const [office, setOffice] = useState<OfficeId>('morning')
 
-  const { day, lectionary, feasts } = useDay(date, data)
+  const daily = useDay(date, data)
   const { todays, streak, toggle } = useRecords(date, settings.streakThreshold)
-  useSeasonColor(day)
+  useSeasonColor(daily?.day.color)
 
   const doc = useMemo(() => data?.offices.find((o) => o.office === office), [data, office])
 
@@ -65,7 +65,7 @@ export default function App() {
     )
   }
 
-  if (!data || !ready) {
+  if (!data || !daily || !ready) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-16" aria-busy="true">
         <p style={{ color: 'var(--ink-faint)' }}>불러오는 중…</p>
@@ -81,7 +81,7 @@ export default function App() {
       <main className="mx-auto max-w-2xl px-6 pt-10">
         {view === 'today' && (
           <TodayPage
-            day={day} feasts={feasts} lectionary={lectionary}
+            daily={daily}
             completed={todays} streak={streak} threshold={settings.streakThreshold}
             isToday={date === today}
             onOpen={(o) => { setOffice(o); setView('office') }}
@@ -91,7 +91,7 @@ export default function App() {
         )}
         {view === 'office' && doc && (
           <OfficePage
-            doc={doc} day={day} lectionary={lectionary} data={data}
+            doc={doc} daily={daily} data={data}
             showBibleText={settings.showBibleText} speechRate={settings.speechRate}
             completed={todays.has(office)}
             onToggleComplete={() => toggle(office)}
@@ -102,7 +102,7 @@ export default function App() {
         {view === 'calendar' && (
           <CalendarPage date={date} data={data} onPick={(d) => { setDate(d); setView('today') }} />
         )}
-        {view === 'favorites' && <FavoritesPage color={day.color} />}
+        {view === 'favorites' && <FavoritesPage color={daily.day.color} />}
         {view === 'settings' && <SettingsPage settings={settings} update={update} />}
       </main>
 

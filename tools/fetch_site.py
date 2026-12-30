@@ -11,7 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "scratch" / "viamedia"
 SITE = "https://viamedia.anglican.kr/data"
 FILES = [f"lectionary/{n}.json" for n in
-         ("office-readings", "eucharist-collects", "commons", "sanctoral", "daily-office")]
+         ("office-readings", "eucharist-collects", "commons", "sanctoral", "daily-office",
+          "temporal-feasts", "kasi-lunar")]
 FILES += [f"bible/lps-{n}.json" for n in range(1, 151)] + [f"bible/cant-{n}.json" for n in range(1, 14)]
 
 if __name__ == "__main__":

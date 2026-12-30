@@ -4,7 +4,7 @@ import { readingChoices, type OfficeLectionary, type ReadingChoice } from '../li
 import type { AppData } from '../lib/useApp'
 import type { Canticle, CanticleRule, OfficeBlock, OfficeDoc } from '../lib/types'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
-import { collectChoices } from '../lib/collects'
+import type { CollectChoice } from '../lib/collects'
 import { PsalmBlock } from './PsalmBlock'
 import { ReadingBlock } from './ReadingBlock'
 import { Selectable } from './Selectable'
@@ -170,6 +170,8 @@ interface Props {
   showOtherOptions?: boolean
   /** 대축일·주요축일인가 — 송가 배정표의 '대축일, 주의 축일' 항목을 쓴다 */
   isFeast?: boolean
+  /** 그날 드릴 수 있는 본기도 */
+  collects: CollectChoice[]
 }
 
 /** 기도서 「성서독서는 하나 혹은 둘을 할 수 있다」 (147쪽) */
@@ -193,7 +195,7 @@ export function toggleReadingMask(mask: number, i: number, count: number): numbe
 
 export function OfficeView({
   doc, day, lectionary, data, showBibleText, chosen, onChoose,
-  speakingId, showOtherOptions = false, isFeast = false,
+  speakingId, showOtherOptions = false, isFeast = false, collects,
 }: Props) {
   const plan = useMemo(() => buildPlan(doc.blocks), [doc.blocks])
   const isEvening = doc.office === 'evening'
@@ -412,7 +414,7 @@ export function OfficeView({
    * 기도를, 축일에는 축일의 기도를 드린다. 고를 것이 여럿이면 고르게 한다.
    */
   const collectSection = () => {
-    const all = collectChoices(data, day)
+    const all = collects
     if (!all.length) return <p style={{ color: 'var(--ink-faint)' }}>오늘의 본기도를 찾지 못했습니다.</p>
     const at = Math.min(chosen['collect'] ?? 0, all.length - 1)
     const pick = all[at]
@@ -422,7 +424,7 @@ export function OfficeView({
           all.map((c, i) => ({ value: i, text: c.label })))}
         <p className="mb-3 text-sm" style={{ color: 'var(--ink-muted)' }}>
           {pick.title}
-          <span style={{ color: 'var(--ink-faint)' }}> · 기도서 {pick.page}쪽</span>
+          {pick.page && <span style={{ color: 'var(--ink-faint)' }}> · 기도서 {pick.page}쪽</span>}
         </p>
         {pick.rubric && (
           <p className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{pick.rubric}</p>

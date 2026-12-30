@@ -1,7 +1,7 @@
 import { DayHeader } from '../components/DayHeader'
-import type { ChurchDay } from '../lib/churchCalendar'
-import { psalmList, readingRows, type OfficeLectionary } from '../lib/lectionary'
-import type { Feast, OfficeId } from '../lib/types'
+import type { Daily } from '../lib/daily'
+import { psalmList, readingRows } from '../lib/lectionary'
+import type { OfficeId } from '../lib/types'
 
 const OFFICES: Array<{ id: OfficeId; title: string; when: string; note: string }> = [
   { id: 'morning', title: '아침기도', when: '아침', note: '성서정과에 따른 시편과 독서' },
@@ -11,9 +11,7 @@ const OFFICES: Array<{ id: OfficeId; title: string; when: string; note: string }
 ]
 
 interface Props {
-  day: ChurchDay
-  feasts: Feast[]
-  lectionary: OfficeLectionary | null
+  daily: Daily
   completed: Set<string>
   streak: number
   threshold: number
@@ -23,7 +21,8 @@ interface Props {
   isToday: boolean
 }
 
-export function TodayPage({ day, feasts, lectionary, completed, streak, threshold, onOpen, onShiftDay, onGuide, isToday }: Props) {
+export function TodayPage({ daily, completed, streak, threshold, onOpen, onShiftDay, onGuide, isToday }: Props) {
+  const { day, feasts, lectionary } = daily
   return (
     <div>
       <nav className="no-print mb-5 flex items-center justify-between text-sm">
@@ -92,6 +91,7 @@ export function TodayPage({ day, feasts, lectionary, completed, streak, threshol
           </dl>
           <p className="mt-3 text-xs" style={{ color: 'var(--ink-faint)' }}>
             기도서 {lectionary.day.page}쪽 「{lectionary.day.label}」
+            {lectionary.eve && ` · 저녁 「${lectionary.eve.label}」`}
           </p>
         </section>
       )}

@@ -3,20 +3,19 @@ import {
   OfficeView, defaultReadingMask, optionGroups, optionLabel, preferredOption,
   secondOption, speechChunks, toggleReadingMask,
 } from '../components/OfficeView'
-import { assignedCanticles, canticleLabel } from '../lib/canticles'
-import { collectChoices, isFeastDay } from '../lib/collects'
+import { assignedCanticles, canticleLabel, usesFeastCanticles } from '../lib/canticles'
+import { collectChoices } from '../lib/collects'
 import { TtsBar } from '../components/TtsBar'
 import { formatKoreanDate } from '../components/DayHeader'
 import { officePrintTitle, printWithTitle } from '../lib/print'
-import type { ChurchDay } from '../lib/churchCalendar'
-import { readingChoices, type OfficeLectionary } from '../lib/lectionary'
+import type { Daily } from '../lib/daily'
+import { readingChoices } from '../lib/lectionary'
 import type { AppData } from '../lib/useApp'
 import type { OfficeDoc } from '../lib/types'
 
 interface Props {
   doc: OfficeDoc
-  day: ChurchDay
-  lectionary: OfficeLectionary | null
+  daily: Daily
   data: AppData
   showBibleText: boolean
   speechRate: number
@@ -26,8 +25,9 @@ interface Props {
 }
 
 export function OfficePage({
-  doc, day, lectionary, data, showBibleText, speechRate, completed, onToggleComplete, onBack,
+  doc, daily, data, showBibleText, speechRate, completed, onToggleComplete, onBack,
 }: Props) {
+  const { day, lectionary } = daily
   const [speakingId, setSpeakingId] = useState<string | null>(null)
 
   // 선택지(시편·성서소구·본기도 …)는 화면에서 고른 것이 낭독·인쇄에 그대로 쓰인다.
@@ -41,7 +41,8 @@ export function OfficePage({
   )
   const [chosen, setChosen] = useState<Record<string, number>>({})
   // 대축일·주요축일에는 송가 배정표의 '대축일, 주의 축일' 항목을 쓴다 (기도서 181쪽)
-  const isFeast = useMemo(() => isFeastDay(data, day), [data, day])
+  const eveOf = doc.office === 'evening' ? daily.eveOf : undefined
+  const isFeast = usesFeastCanticles(daily, eveOf)
 
   // 인쇄 패널에서도 독서·송가·본기도를 고를 수 있도록, 본문과 같은 값을 쓴다
   const choices = useMemo(
@@ -57,7 +58,7 @@ export function OfficePage({
     return name ? data.canticles.findIndex((c) => c.name === name) : -1
   }
   const pickedCount = choices.filter((_, i) => readMask & (1 << i)).length
-  const collects = doc.lectionaryLinked ? collectChoices(data, day) : []
+  const collects = doc.lectionaryLinked ? collectChoices(data, daily, eveOf) : []
 
   const chunks = useMemo(
     () => speechChunks(doc, day, chosen,
@@ -248,6 +249,7 @@ export function OfficePage({
         onChoose={choose}
         showOtherOptions={showOthers}
         isFeast={isFeast}
+        collects={collects}
         speakingId={speakingId}
       />
 

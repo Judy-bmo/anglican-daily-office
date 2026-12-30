@@ -180,8 +180,8 @@ export interface ChurchDay {
   name: string
   color: LiturgicalColor
   colorName: string
-  /** 장미색 등 대체 가능한 색이 있으면 알려준다. */
-  alternateColor?: LiturgicalColor
+  /** 대신 쓸 수 있는 색 — 대림절의 청색, 대림 3주일과 사순 4주일의 장미색 */
+  alternateColors: LiturgicalColor[]
   isSunday: boolean
   /** 그날에 해당하는 이동축일 이름 (있으면) */
   principalFeast?: string
@@ -242,14 +242,14 @@ export function describeDay(input: Date | string): ChurchDay {
   let season: SeasonId
   let week: number | undefined
   let color: LiturgicalColor
-  let alternateColor: LiturgicalColor | undefined
+  let alternateColors: LiturgicalColor[] = []
   let name: string
 
   if (date < a.christmasDay) {
     season = 'advent'
     week = Math.floor(diffDays(date, a.advent1) / 7) + 1
     color = 'violet'
-    if (week === 3) alternateColor = 'rose'
+    alternateColors = isSunday && week === 3 ? ['rose', 'blue'] : ['blue']
     name = `대림 ${week}주${isSunday ? '일' : ' ' + WEEKDAY_NAMES[weekday]}`
   } else if (date < a.baptism) {
     season = 'christmas'
@@ -283,7 +283,7 @@ export function describeDay(input: Date | string): ChurchDay {
         week = undefined
       } else {
         name = `사순 ${week}주${isSunday ? '일' : ' ' + WEEKDAY_NAMES[weekday]}`
-        if (week === 4) alternateColor = 'rose'
+        if (isSunday && week === 4) alternateColors = ['rose']
       }
     }
   } else if (date < a.easter) {
@@ -292,7 +292,6 @@ export function describeDay(input: Date | string): ChurchDay {
     const names = ['고난주일(성지주일)', '성주간 월요일', '성주간 화요일', '성주간 수요일',
       '성 목요일(성체제정일)', '성 금요일(주의 수난일)', '성 토요일']
     name = names[diffDays(date, a.palm)] ?? '성주간'
-    if (weekday === 4) color = 'white'   // 성 목요일은 백색
   } else if (date <= a.pentecostDay) {
     season = 'easter'
     week = Math.floor(diffDays(date, a.easter) / 7) + 1
@@ -342,7 +341,7 @@ export function describeDay(input: Date | string): ChurchDay {
     name,
     color,
     colorName: COLOR_NAMES[color],
-    alternateColor,
+    alternateColors,
     isSunday,
     principalFeast,
   }

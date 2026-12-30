@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { describeDay, isoDate, toUtcDay, type ChurchDay } from './churchCalendar'
+import { isoDate, toUtcDay, type ChurchDay } from './churchCalendar'
 import {
   loadCanticles, loadCollects, loadFeastCollects, loadFeasts, loadLectionary, loadOffices, loadPsalter,
 } from './data'
-import { buildIndex, resolveLectionary, type LectionaryIndex, type OfficeLectionary } from './lectionary'
+import { resolveDaily } from './daily'
+import { buildIndex, type LectionaryIndex } from './lectionary'
 import { applyFontScale, applySeasonColor, applyTheme } from './theme'
 import {
   DEFAULT_SETTINGS, allRecords, loadSettings, markCompleted, saveSettings,
   streakOf, unmarkCompleted, type PrayerRecord, type Settings,
 } from './storage'
 import type {
-  Canticle, CanticleRule, CollectDay, CommonCollect, Feast, FeastCollect, OfficeDoc, OfficeId, Psalm,
+  Canticle, CanticleRule, CollectDay, CommonCollect, FeastCalendar, FeastCollect, OfficeDoc, OfficeId, Psalm,
 } from './types'
 
 export interface AppData {
   offices: OfficeDoc[]
   lectionary: LectionaryIndex
   psalter: Map<number, Psalm>
-  feasts: Feast[]
-  feastNotes: Array<{ month: number; text: string }>
+  /** 월별 축일과 해마다 바뀌는 날 (기도서 32~38쪽) */
+  calendar: FeastCalendar
   /** 성무일과 송가 열세 편 (기도서 180~189쪽) */
   canticles: Canticle[]
   /** 요일·절기에 따른 송가 배정표 (180~181쪽) */
@@ -43,8 +44,7 @@ export function useAppData() {
           offices,
           lectionary: buildIndex(lect),
           psalter: new Map(psalms.map((p) => [p.number, p])),
-          feasts: feasts.feasts,
-          feastNotes: feasts.notes,
+          calendar: feasts,
           canticles: canticles.canticles,
           canticleTable: canticles.table,
           collects,
@@ -99,15 +99,7 @@ export function useSettings() {
 
 /** 오늘(또는 고른 날)의 교회력·정과·축일 */
 export function useDay(date: string, data: AppData | null) {
-  return useMemo(() => {
-    const day: ChurchDay = describeDay(date)
-    if (!data) return { day, lectionary: null as OfficeLectionary | null, feasts: [] as Feast[] }
-    const [, mm, dd] = date.split('-').map(Number)
-    const feasts = data.feasts.filter(
-      (f) => f.month === mm && (f.day === dd || (f.dayEnd !== undefined && dd >= f.day && dd <= f.dayEnd)),
-    )
-    return { day, lectionary: resolveLectionary(day, data.lectionary), feasts }
-  }, [date, data])
+  return useMemo(() => data && resolveDaily(data, date), [date, data])
 }
 
 export function useRecords(date: string, threshold: number) {
@@ -127,7 +119,7 @@ export function useRecords(date: string, threshold: number) {
   return { records, todays, streak, toggle, refresh }
 }
 
-/** 절기색을 화면 전체 포인트 컬러로 반영한다. */
-export function useSeasonColor(day: ChurchDay) {
-  useEffect(() => { applySeasonColor(day.color) }, [day.color])
+/** 전례색을 화면 전체 포인트 컬러로 반영한다. */
+export function useSeasonColor(color?: ChurchDay['color']) {
+  useEffect(() => { if (color) applySeasonColor(color) }, [color])
 }

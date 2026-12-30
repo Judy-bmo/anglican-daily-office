@@ -5,8 +5,9 @@
  * 41~84쪽 「주일 본기도」에 따로 실려 있다. 주일에는 그해 주기(가·나·다해)의 기도를,
  * 평일에는 그 주간의 기도를 드린다. 축일에는 85~102쪽 「축일 본기도」를 쓴다.
  */
-import type { CollectDay, CommonCollect, Feast, FeastCollect } from './types'
-import { addDays, describeDay, isoDate, utc, type ChurchDay } from './churchCalendar'
+import type { CollectDay, CommonCollect, FeastCollect } from './types'
+import type { ChurchDay } from './churchCalendar'
+import type { DayFeast, Observance } from './observance'
 
 /** 주차로 정해지지 않는 날들 — 교회력 이름과 본기도 표제를 이어 준다 */
 const SPECIAL: Record<string, string> = {
@@ -45,10 +46,19 @@ function carriedOver(day: ChurchDay): string | undefined {
     const [, month, date] = day.date.split('-').map(Number)
     if (month === 1 && date > 6) return SPECIAL['공현일']
     // 성탄일과 성탄 1주일 사이는 책에 따로 말이 없어 성탄일 본기도를 잇는다
-    if (day.week === undefined) return SPECIAL['성탄일']
+    if (day.week === undefined) return date < 29 ? SPECIAL['성탄일'] : '성탄 1주일'
   }
   // 「승천일 후 주일 전까지 이 본기도를 사용한다」 (56쪽)
   if (day.season === 'easter' && day.week === 6 && day.weekday > 4) return SPECIAL['승천일']
+  return undefined
+}
+
+/** 본기도 둘을 함께 두는 평일 — 12월 17일~24일, 12월 29일~1월 5일 */
+function pairOf(day: ChurchDay): Array<[string, string]> | undefined {
+  if (day.isSunday || day.principalFeast) return undefined
+  const [, month, date] = day.date.split('-').map(Number)
+  if (day.season === 'advent' && month === 12 && date >= 17) return [['대림 3주일', '주간'], ['대림 4주일', '주간']]
+  if (day.season === 'christmas' && (month === 12 ? date >= 29 : date <= 5)) return [['성탄 1주일', '주간'], ['성탄 2주일', '전부']]
   return undefined
 }
 
@@ -74,72 +84,17 @@ export function resolveCollect(list: CollectDay[], day: ChurchDay): ResolvedColl
 
 /* ─────────────────────────  축일 본기도 (85~102쪽)  ───────────────────────── */
 
-/** 「모든 주일보다 우선하여 지킨다」 (28쪽) — 거룩한 이름 예수 · 주의 봉헌 · 주의 변모 */
-const ABOVE_SUNDAYS = new Set(['1-1', '2-2', '8-6'])
-/** 「연중 주일보다는 우선하며 절기 주일에는 … 이동하여 지킨다」 (28쪽) */
-const ABOVE_ORDINARY = new Set(['6-24', '6-29', '8-15', '9-26', '9-29'])
-
-type FeastData = { feasts: Feast[]; feastCollects: { feasts: FeastCollect[]; commons: CommonCollect[] } }
-
-const keyOf = (f: { month: number; day: number }) => `${f.month}-${f.day}`
-
-function rankOf(c: FeastCollect, feasts: Feast[]): 'principal' | 'major' | 'feast' {
-  const ranks = feasts.filter((f) => keyOf(f) === keyOf(c)).map((f) => f.rank)
-  if (ranks.includes('principal')) return 'principal'
-  return ranks.includes('major') ? 'major' : 'feast'
+export interface CollectData {
+  collects: CollectDay[]
+  feastCollects: { feasts: FeastCollect[]; commons: CommonCollect[] }
 }
 
-/** 주요축일을 옮겨야 하는 날 — 대축일, 대림·성탄·사순·부활절기 주일, 성주간, 부활주간 */
-function mustMove(day: ChurchDay): boolean {
-  return day.principalFeast !== undefined
-    || day.season === 'holyweek'
-    || (day.season === 'easter' && day.week === 1)
-    || (day.isSunday && ['advent', 'christmas', 'lent', 'easter'].includes(day.season))
-}
-
-const movedByYear = new WeakMap<FeastData['feastCollects'], Map<number, Map<string, FeastCollect>>>()
-
-/**
- * 그해에 제날 지키지 못하고 옮겨 지키는 주요축일 — 옮긴 날짜 → 축일.
- *
- * 절기 주일과 겹치면 다음 날인 월요일에, 성주간·부활주간과 겹치면 그 주간이 지난 뒤에
- * 지킨다 (29쪽). 옮긴 자리에 다른 주요축일이 있으면 그다음 날로 미룬다.
- */
-export function movedFeasts(year: number, { feasts, feastCollects }: FeastData): Map<string, FeastCollect> {
-  // 해마다 한 번만 셈한다
-  const years = movedByYear.get(feastCollects) ?? new Map<number, Map<string, FeastCollect>>()
-  movedByYear.set(feastCollects, years)
-  const known = years.get(year)
-  if (known) return known
-  const majors = feastCollects.feasts.filter((c) => !c.secondary && rankOf(c, feasts) !== 'feast')
-  const taken = new Set(majors.map((c) => isoDate(utc(year, c.month, c.day))))
-  const moved = new Map<string, FeastCollect>()
-  for (const c of majors) {
-    if (ABOVE_SUNDAYS.has(keyOf(c)) || rankOf(c, feasts) === 'principal') continue
-    let d = utc(year, c.month, c.day)
-    if (!mustMove(describeDay(isoDate(d)))) continue
-    do d = addDays(d, 1)
-    while (mustMove(describeDay(isoDate(d))) || taken.has(isoDate(d)))
-    taken.add(isoDate(d))
-    moved.set(isoDate(d), c)
-  }
-  years.set(year, moved)
-  return moved
-}
-
-/**
- * 송가 배정표의 「대축일, 주의 축일」 항목을 쓰는 날인가 (181쪽).
- *
- * 날짜가 정해진 대축일·주요축일과, 해마다 옮겨 다니는 승천일·성체일이 든다. 절기 주일이나
- * 성주간에 밀린 축일은 제날이 아니라 옮겨 지키는 날에 이 항목을 쓴다.
- */
-export function isFeastDay(data: FeastData, day: ChurchDay): boolean {
-  if (day.name === '승천일' || day.name === '그리스도의 성체일') return true
-  const [year, month, date] = day.date.split('-').map(Number)
-  if (movedFeasts(year, data).has(day.date)) return true
-  const today = data.feasts.filter((f) => f.month === month && f.day === date)
-  if (today.some((f) => f.rank === 'principal') || ABOVE_SUNDAYS.has(`${month}-${date}`)) return true
-  return today.some((f) => f.rank === 'major') && !mustMove(day)
+/** 축일표의 축일에 딸린 본기도 */
+function collectOf(f: DayFeast, list: FeastCollect[], weekday: number): FeastCollect[] {
+  if (f.movable) return list.filter((c) => c.name === f.name && (c.weekday ?? weekday) === weekday)
+  const same = list.filter((c) => c.month === f.month && c.day === f.day)
+  const named = same.filter((c) => f.name.startsWith(c.name))
+  return named.length ? named : f.proper ? same.filter((c) => !c.secondary) : []
 }
 
 /** 성인의 직함으로 보아 먼저 권할 성인 공통 본기도 */
@@ -160,7 +115,7 @@ export interface CollectChoice {
   label: string
   /** 본문 위에 적을 말 */
   title: string
-  page: number
+  page?: number
   rubric: string | null
   note?: string
   text: string
@@ -171,13 +126,11 @@ export interface CollectChoice {
  *
  * 축일이 그날을 차지하면 축일 본기도가 앞에 오고, 주일이나 절기에 밀리면 뒤에 온다.
  * 제 본기도가 없는 성인의 날에는 성인 공통 본기도를 뒤에 덧붙인다 (85쪽).
+ * 큰 축일의 전일 저녁에는 이튿날(eveOf)의 본기도가 맨 앞에 온다.
  */
-export function collectChoices(
-  data: FeastData & { collects: CollectDay[] }, day: ChurchDay,
-): CollectChoice[] {
-  const { feasts, feastCollects } = data
-  const [year, month, date] = day.date.split('-').map(Number)
-  const today = `${month}-${date}`
+export function collectChoices(data: CollectData, today: Observance, eveOf?: Observance): CollectChoice[] {
+  const { feastCollects } = data
+  const { day, official } = today
 
   const hit = resolveCollect(data.collects, day)
   const daily: CollectChoice[] = (hit?.texts ?? []).map((text, i) => {
@@ -189,6 +142,17 @@ export function collectChoices(
     }
   })
 
+  // 성탄을 앞둔 8일(12월 17일부터)과 성탄주간의 평일에는 두 기도 가운데 골라 드린다
+  const other = pairOf(day)
+  if (other && hit) {
+    for (const [name, cycle] of other) {
+      const c = data.collects.find((x) => x.day === name)!
+      const text = c.cycles.find((x) => x.cycle === cycle)!.texts[0]
+      const title = c.name + (cycle === '전부' ? '' : ` · ${cycle}`)
+      if (text !== hit.texts[0]) daily.push({ label: title, title, page: c.page, rubric: c.rubric, text })
+    }
+  }
+
   if (day.name === '성탄일') {
     for (const name of CHRISTMAS_DAY.slice(1)) {
       const c = data.collects.find((x) => x.day === name)
@@ -198,31 +162,30 @@ export function collectChoices(
 
   const first: CollectChoice[] = []
   const last: CollectChoice[] = []
-  const proper = (c: FeastCollect, note?: string): CollectChoice => ({
-    label: `축일 · ${c.name}`, title: c.name, page: c.page, rubric: c.rubric, text: c.text, note,
-  })
-
-  const moved = movedFeasts(year, data).get(day.date)
-  if (moved) first.push(proper(moved, `${moved.month}월 ${moved.day}일에서 옮겨 지킵니다.`))
-
-  // 축일(주요축일이 아닌)은 주일·대축일·성주간·부활주간과 겹치면 생략한다 (29쪽)
-  const omitted = day.isSunday || mustMove(day)
-  const own = feastCollects.feasts.find((c) => keyOf(c) === today && !c.secondary)
-  if (own) {
-    const rank = rankOf(own, feasts)
-    const kept = rank === 'principal' || ABOVE_SUNDAYS.has(today)
-      || (rank === 'major' && !mustMove(day) && (!day.isSunday || ABOVE_ORDINARY.has(today)))
-      || (rank === 'feast' && !omitted && !moved)
-    ;(kept ? first : last).push(proper(own))
+  const saints: DayFeast[] = []
+  for (const f of today.feasts) {
+    // 다른 날로 옮긴 축일의 기도는 옮긴 날에 드린다
+    if (f.status === 'moved_out') continue
+    const own = collectOf(f, feastCollects.feasts, day.weekday)
+    const note = f.status === 'moved_in' && f.other
+      ? `${Number(f.other.slice(5, 7))}월 ${Number(f.other.slice(8))}일에서 옮겨 지킵니다.` : undefined
+    for (const c of own) {
+      ;(f === official && !f.keepsColor ? first : last).push({
+        label: `축일 · ${c.title ?? c.name}`, title: c.title ?? c.name, page: c.page, rubric: c.rubric, text: c.text, note,
+      })
+    }
+    // 기념일은 특정한 본기도를 쓰지 않는다 (30쪽)
+    if (!own.length && f.rank === 'feast' && f.status === 'kept' && !NOT_A_SAINT.test(f.name)) saints.push(f)
   }
 
-  // 같은 날의 다른 기도 — 노동자의 날, 광복절
-  last.push(...feastCollects.feasts.filter((c) => keyOf(c) === today && c.secondary).map((c) => proper(c)))
+  // 축일표에는 없고 본기도만 있는 날 (노동자의 날)
+  const [, month, date] = day.date.split('-').map(Number)
+  for (const c of feastCollects.feasts) {
+    if (!c.secondary || c.month !== month || c.day !== date || last.some((x) => x.text === c.text)) continue
+    last.push({ label: `축일 · ${c.name}`, title: c.name, page: c.page, rubric: c.rubric, text: c.text })
+  }
 
-  // 제 본기도가 없는 성인 — 기념일은 특정한 본기도를 쓰지 않는다 (30쪽)
-  const saints = feasts.filter((f) =>
-    keyOf(f) === today && (f.rank === 'feast' || f.rank === 'major') && !NOT_A_SAINT.test(f.name))
-  if (!own && !omitted && saints.length) {
+  if (saints.length) {
     const names = saints.map((f) => f.name.replace(/\([^)]*\)/g, '').trim()).join(', ')
     const likely = saints.map((f) => likelyCommon(f.name))
     const at = (c: CommonCollect) => (likely.includes(c.name) ? 0 : 1)
@@ -234,5 +197,10 @@ export function collectChoices(
     }
   }
 
-  return [...first, ...daily, ...last]
+  const all = [...first, ...daily, ...last]
+  if (!eveOf) return all
+  const [vigil] = collectChoices(data, eveOf)
+  return vigil && vigil.text !== all[0]?.text
+    ? [{ ...vigil, label: `내일 · ${vigil.title}`, note: '큰 축일의 전일 저녁이므로 내일의 본기도를 드립니다.' }, ...all]
+    : all
 }

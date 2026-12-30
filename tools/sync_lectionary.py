@@ -19,7 +19,8 @@ FIX = {
     "109:1-4(5-19)20-30": "109:1-5(6-20)21-31",
 }
 # 공동번역 다니엘 3장은 「세 젊은이의 노래」 뒤에 24~33절로 끝나 98절이 없다. 같은 대목이 3:31이다.
-SAME_PLACE = {"다니 3:98-4:15": "다니 3:31-4:15"}
+# 공동번역 말라기에는 4장이 없다. 다른 번역의 4:1-6이 3:19-24이다.
+SAME_PLACE = {"다니 3:98-4:15": "다니 3:31-4:15", "말라 4:1-6": "말라 3:19-24"}
 # 이웃한 날의 시편이 딸려 들어간 날: 12월 29일(30일의 23, 27)과 1월 3일·4일(136).
 # 이 날들의 저녁 시편은 첫 줄만 쓴다.
 FIRST_PSALM_ONLY = {"12.29", "01.03", "01.04"}
@@ -33,6 +34,9 @@ SPECIAL = {
     "주의 변모 전야": "주의 변모 전야", "성십자가 전야": "성십자가 전야",
     "모든 성인의 날 전야": "모든 성인의 날 전야",
 }
+
+
+ADDED = "10월 23일 예루살렘의 성 야고보"
 
 
 def bare(s):
@@ -110,6 +114,21 @@ def main(src):
         if new and not same(box.get(k), new):
             log.append(f"{d['label']} {tag}: {box.get(k)} → {new}")
             box[k] = new
+
+    # 기도서 524쪽 표에 없고 사이트에만 있는 축일. 본문은 아래에서 채운다
+    if not any(d["label"] == ADDED for d in doc["days"]):
+        doc["days"].append({"label": ADDED, "kind": "feast", "page": 524, "psalms": {}, "readings": {},
+                            "offices": {o: {"psalms": None, "readings": []} for o in ("morning", "evening")}})
+
+    # 「5월 1일 사도 성 필리보와 성 야고보」의 이름을 축일표와 같게 적는다
+    feasts = json.loads((PATH.parent / "feasts.json").read_text(encoding="utf-8"))["feasts"]
+    names = {}
+    for f in feasts:
+        names.setdefault((f["month"], f["day"]), re.sub(r"\s*\(.*\)$", "", f["name"]))
+    for d in doc["days"]:
+        m = re.match(r"((\d+)월 (\d+)일) (?!사이)\S", d["label"])
+        if m and d.get("offices"):
+            d["label"] = f"{m[1]} {names[int(m[2]), int(m[3])]}"
 
     for d in doc["days"]:
         entries = lookup(d, idx)

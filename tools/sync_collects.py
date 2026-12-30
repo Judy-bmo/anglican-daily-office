@@ -23,6 +23,8 @@ FIX = [
     ("하느님. ", "하느님, "), ("주님의 우리 생명의", "주님은 우리 생명의"), ("가르치 주셨", "가르쳐 주셨"),
     ("보잘것 없는", "보잘것없는"), ("옛생활", "옛 생활"), ("온마음으로", "온 마음으로"),
     ("사랑없이", "사랑 없이"), ("이 세상만물", "이 세상 만물"),
+    ("여러곳에서", "여러 곳에서"), ("여러가지", "여러 가지"), ("풍성하게하며", "풍성하게 하며"),
+    ("생활과경배로", "생활과 경배로"),
     ("광야 사십 일을", "광야에서 사십 일을"), ("통치를 순종하며", "통치에 순종하며"),
 ]
 ENDING = {
@@ -65,6 +67,14 @@ COMMON = {"순교자": "martyr", "선교사": "missionary", "성직자": "pastor
 # 기도서 축일 본기도에 없고 사이트에만 있는 날. secondary는 같은 날의 다른 축일 뒤에 둔다.
 EXTRA = [("02.11", "병자를 위한 기도일", 87, False), ("03.01", "삼일절", 87, False),
          ("05.01", "노동자의 날", 88, True), ("08.15", "광복절", 94, True)]
+
+# 해마다 날짜가 바뀌는 날의 기도. 축일표(feasts.json)의 movable과 이름으로 잇는다.
+MOVABLE = {"설날": "설날", "추석 명절": "추석 명절", "주의 변모 주일": "주의 변모 주일",
+           "맥추감사주일": "맥추감사주일", "추수감사주일": "추수감사주일",
+           **{t.format(s): s for s in ("춘계재", "하계재", "추계재", "동계재")
+              for t in ("성직자의 성소를 위한 {}", "성직후보자의 성소를 위한 {}", "수도자의 성소를 위한 {}",
+                        "모든 신자의 성소를 위한 {}")}}
+WEEKDAY = {"wed": 3, "fri": 5, "sat": 6}
 
 # 축일표(sync_feasts.py)와 같은 이름으로 적는다.
 NAME = {(5, 3): "성 십자가 발견", (5, 6): "라틴 문 앞의 사도 성 요한", (7, 25): "사도 성 장 야고보",
@@ -132,7 +142,7 @@ def main(src):
     path = DATA / "feast-collects.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
     extra = {name for _, name, _, _ in EXTRA}
-    doc["feasts"] = [f for f in doc["feasts"] if f["name"] not in extra]
+    doc["feasts"] = [f for f in doc["feasts"] if f["name"] not in extra and f.get("month")]
     for f in doc["feasts"]:
         date = f"{f['month']:02d}.{f['day']:02d}"
         rows = [e for e in entries if e["date"] == date and e["type"] == "feast"
@@ -148,6 +158,10 @@ def main(src):
              "text": polish(e["text"], e["ending"])}
         doc["feasts"].append(f | {"secondary": True} if secondary else f)
     doc["feasts"].sort(key=lambda f: (f["month"], f["day"], bool(f.get("secondary"))))
+    for title, name in MOVABLE.items():
+        e = next(e for e in entries if e["title"] == title)
+        f = {"name": name, "rubric": None, "text": polish(e["text"], e["ending"])}
+        doc["feasts"].append(f | ({"title": title, "weekday": WEEKDAY[e["weekday"]]} if title != name else {}))
     classes = json.loads((src / "commons.json").read_text(encoding="utf-8"))["classes"]
     for c in doc["commons"]:
         site = classes[COMMON[c["name"]]]["collect"]
