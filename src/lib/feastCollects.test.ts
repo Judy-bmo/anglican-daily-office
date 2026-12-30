@@ -34,14 +34,12 @@ it('성탄일에는 낮·밤·새벽 본기도를 고를 수 있다', () => {
 })
 
 describe('축일 본기도 (기도서 85~102쪽)', () => {
-  it('마흔한 날과 성인 공통 여섯 갈래가 실려 있고 끝까지 맺어진다', () => {
+  it('마흔다섯 기도와 성인 공통 여섯 갈래가 실려 있고 끝까지 맺어진다', () => {
     const { feasts, commons } = data.feastCollects
-    expect(feasts).toHaveLength(41)
+    expect(feasts).toHaveLength(45)
     expect(commons).toHaveLength(6)
     for (const c of [...feasts, ...commons]) {
-      // 5월 3일은 예식서에 없어 맺음말 없이 책 본문 그대로다
-      const end = c.month === 5 && c.day === 3 ? '이르게 하소서.' : '아멘'
-      expect(c.text.endsWith(end), c.name).toBe(true)
+      expect(c.text.endsWith('아멘'), c.name).toBe(true)
       expect(c.name).not.toMatch(/[홍백자]색|사이의/)
     }
   })
@@ -110,10 +108,18 @@ describe('축일 본기도 (기도서 85~102쪽)', () => {
       for (const c of data.feastCollects.feasts) {
         const major = data.feasts.some((f: { month: number; day: number; rank: string }) =>
           f.month === c.month && f.day === c.day && f.rank === 'major')
-        if (major && !연중주일에_비켜나는_날(isoDate(utc(y, c.month, c.day)))) {
+        if (major && !c.secondary && !연중주일에_비켜나는_날(isoDate(utc(y, c.month, c.day)))) {
           expect(seen.has(c.name), `${y} ${c.name}`).toBe(true)
         }
       }
     }
+  })
+
+  it('노동자의 날과 광복절은 그날 축일 뒤에 고를 수 있다', () => {
+    expect(labels('2026-05-01')[0]).toBe('축일 · 사도 성 필립보와 성 야고보')
+    expect(labels('2026-05-01')).toContain('축일 · 노동자의 날')
+    expect(labels('2026-08-15')[0]).toBe('축일 · 성모안식')
+    expect(labels('2026-08-15')).toContain('축일 · 광복절')
+    expect(labels('2027-03-01').some((l) => l.startsWith('축일 · 삼일절'))).toBe(true)
   })
 })

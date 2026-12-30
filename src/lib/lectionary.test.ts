@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { adventSunday, describeDay, isoDate, addDays } from './churchCalendar'
-import { buildIndex, parsePsalmSpec, resolveLectionary } from './lectionary'
-import type { LectionaryDay } from './types'
+import { buildIndex, parsePsalmSpec, resolveLectionary, versePlace } from './lectionary'
+import type { LectionaryDay, Psalm } from './types'
 
 const days: LectionaryDay[] = JSON.parse(readFileSync('public/data/lectionary.json', 'utf8')).days
 const index = buildIndex(days)
@@ -111,5 +111,44 @@ describe('성무일과 성서정과 매칭', () => {
     expect(label('2027-01-10')).toContain('연중 1주일')
     expect(label('2028-01-02')).toContain('성탄 2주일')
     expect(label('2030-01-06')).toBe('공현일')
+  })
+
+  it('괄호로 묶인 절은 생략할 수 있는 절로 가려낸다', () => {
+    const [spec] = parsePsalmSpec('109:1-5(6-20)21-31')
+    expect(spec).toMatchObject({ number: 109, verses: '1-5(6-20)21-31' })
+    const at = (n: string) => versePlace(n, spec.verses)
+    expect([at('5'), at('6'), at('20'), at('21'), at('32')]).toEqual(['in', 'optional', 'optional', 'in', 'out'])
+    expect(versePlace('16', '1-8, 15-17')).toBe('in')
+    expect(versePlace('9', '1-8, 15-17')).toBe('out')
+  })
+
+  it('실린 시편은 모두 읽히고 적힌 절이 실제로 있다', () => {
+    const psalms: Psalm[] = JSON.parse(readFileSync('public/data/psalter.json', 'utf8')).psalms
+    const bad: string[] = []
+    for (const d of days) {
+      const raws = [d.psalms?.morning, d.psalms?.evening, d.offices?.morning?.psalms, d.offices?.evening?.psalms]
+      for (const raw of raws) {
+        if (!raw) continue
+        const specs = parsePsalmSpec(raw)
+        // 적힌 숫자가 하나도 빠지지 않고 차례대로 읽혔는가
+        const read = specs.flatMap((s) => [String(s.number), ...(s.verses?.match(/\d+/g) ?? [])])
+        if (read.join() !== (raw.match(/\d+/g) ?? []).join()) bad.push(raw)
+        for (const s of specs) {
+          const p = psalms.find((x) => x.number === s.number)
+          if (!p) { bad.push(raw); continue }
+          const last = Math.max(...p.verses.map((v) => Number(v.n?.split(',').at(-1)) || 0))
+          for (const n of s.verses?.match(/\d+/g) ?? []) if (Number(n) > last) bad.push(`${raw} (${s.number}편은 ${last}절)`)
+        }
+      }
+    }
+    expect([...new Set(bad)]).toEqual([])
+  })
+
+  it('대체 독서는 그 해의 것만 보인다', () => {
+    const at = (iso: string) => resolveLectionary(describeDay(iso), index)!.alternates
+    expect(at('2025-12-23')).toEqual(['마태 1:1-17'])          // 2해
+    expect(at('2026-12-23')).toBeUndefined()                   // 1해
+    expect(at('2026-04-03')).toEqual(['요한 19:38-42'])
+    expect(at('2027-03-26')).toEqual(['창세 22:1-14', '요한 19:38-42'])
   })
 })

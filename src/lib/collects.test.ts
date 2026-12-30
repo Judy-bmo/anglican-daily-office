@@ -19,19 +19,12 @@ describe('오늘의 본기도 (기도서 41~84쪽)', () => {
     }
   })
 
-  /**
-   * 기도서 41~84쪽에는 맺음말이 인쇄되어 있지 않아 기도문이 맺어지지 않는다.
-   * 문구를 서울교구 「성공회사목예식서」에서 가져오면서 맺음말이 붙었다
-   * (tools/source/collects.txt). 부활밤과 성체일은 책 본문 그대로다.
-   */
-  it('기도문이 맺음말로 끝난다', () => {
+  it('기도문이 모두 맺음말로 끝난다', () => {
     const 열린것 = collects
       .flatMap((c) => c.cycles.flatMap((cy) => cy.texts.map((t) => [c.name, t] as const)))
-      .filter(([, t]) => !t.endsWith('아멘'))
+      .filter(([, t]) => !/(이름으로 기도하나이다|다스리시나이다)\. 아멘$/.test(t))
       .map(([name]) => name)
-    expect(열린것).toHaveLength(2)
-    expect(new Set(열린것)).toEqual(new Set(
-      ['그리스도의 성체일 Corpus Christi', '부활밤']))
+    expect(열린것).toEqual([])
   })
 
   it('주일에는 그해 주기의 기도를 드린다', () => {

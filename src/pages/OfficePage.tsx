@@ -246,7 +246,7 @@ export function OfficePage({
       </div>
 
       <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>
-        「대한성공회 기도서」(2004) {doc.pages[0]}–{doc.pages[1]}쪽
+        「대한성공회 기도서」 {doc.pages[0]}–{doc.pages[1]}쪽
       </p>
     </div>
   )

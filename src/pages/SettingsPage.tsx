@@ -133,8 +133,8 @@ export function SettingsPage({ settings, update }: { settings: Settings; update:
       <section className="py-6 text-sm" style={{ color: 'var(--ink-muted)' }}>
         <h2 className="mb-2 text-[1.02em]" style={{ color: 'var(--ink)' }}>출처와 저작권</h2>
         <p className="mb-2">
-          예식문·시편·성서정과·축일은 「대한성공회 기도서」(2004)에서, 성서 본문은 「공동번역성서
-          개정판」(1999)에서 가져왔습니다.
+          예식문·시편·성서정과·축일은 「대한성공회 기도서」에서, 성서 본문은 「공동번역성서
+          개정판」(1999)에서 가져왔습니다. 문구는 대한성공회의 공개 웹앱 viamedia.anglican.kr을 따릅니다.
         </p>
         <p>
           개인 기도용으로 만든 앱입니다. 기도 기록과 즐겨찾기는 기기 안에만 저장되며 어디로도

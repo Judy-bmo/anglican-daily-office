@@ -1,0 +1,175 @@
+# -*- coding: utf-8 -*-
+"""성무일과 정과표(public/data/lectionary.json)를 viamedia.anglican.kr 자료에 맞춘다.
+
+정과표의 짜임(이름, 쪽, 절기 색인)은 parse_lectionary.py가 만든 것을 그대로 쓰고,
+시편과 독서의 장절만 사이트 것으로 바꾼다. 사이트의 분명한 오식은 FIX에서 바로잡는다.
+
+    python3 tools/sync_lectionary.py <office-readings.json이 있는 폴더>
+"""
+import collections, json, pathlib, re, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PATH = ROOT / "public" / "data" / "lectionary.json"
+WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+
+# 사이트의 오식. 같은 시편을 다른 날에 적은 것과 견주어 바로잡는다.
+FIX = {
+    "68:1-20(21-33)": "68:1-20(21-23)",
+    "139:1-17(18-23)": "139:1-18(19-24)",
+    "109:1-4(5-19)20-30": "109:1-5(6-20)21-31",
+}
+# 공동번역 다니엘 3장은 「세 젊은이의 노래」 뒤에 24~33절로 끝나 98절이 없다. 같은 대목이 3:31이다.
+SAME_PLACE = {"다니 3:98-4:15": "다니 3:31-4:15"}
+# 이웃한 날의 시편이 딸려 들어간 날: 12월 29일(30일의 23, 27)과 1월 3일·4일(136).
+# 이 날들의 저녁 시편은 첫 줄만 쓴다.
+FIRST_PSALM_ONLY = {"12.29", "01.03", "01.04"}
+
+SPECIAL = {
+    "성탄전일": "성탄 전일", "공현일 전일": "공현일 전일", "주의 세례 전일": "주의 세례 전일",
+    "승천일 전일": "승천일 전일", "강림 전일": "성령강림 전일", "성삼 전일": "성 삼위일체주일 전일",
+    "거룩한 이름 예수 전일": "거룩한 이름 예수 전야", "그리스도의 성체 전일": "그리스도의 성체 전야",
+    "주의 봉헌 전야": "주의 봉헌 전야", "성모수태고지전야": "성모수태고지 전야",
+    "성모방문 전야": "성모 방문 전야", "성 세례요한 탄생 전야": "성 세례요한 탄생 전야",
+    "주의 변모 전야": "주의 변모 전야", "성십자가 전야": "성십자가 전야",
+    "모든 성인의 날 전야": "모든 성인의 날 전야",
+}
+
+
+def bare(s):
+    return re.sub(r"\s", "", s or "")
+
+
+def same(a, b):
+    """띄어쓰기와 쉼표, 한 장뿐인 책의 「1:」만 다르면 같은 것으로 본다."""
+    f = lambda s: re.sub(r"^(2요한|3요한|필레|유다)1:", r"\1", re.sub(r"[\s,*]", "", s or ""))
+    return f(a) == f(b)
+
+
+def psalms(label):
+    s = label.replace("시편", "").strip()
+    s = re.sub(r"\s*,?\s*(\([\d\-]+\))\s*,?\s*(?=\d+-)", r"\1", s)   # 109:1-5(6-20)21-31
+    s = re.sub(r"\s*,?\s*(\([\d\-]+\))", r"\1", s)
+    s = re.sub(r"\s*,\s*", ", ", s)
+    for a, b in FIX.items():
+        s = s.replace(a, b)
+    return s
+
+
+def site_index(entries):
+    idx = collections.defaultdict(list)
+    for e in entries:
+        if e["season"] and e["week"] is not None and not e["date"] and e["type"] in ("sunday", "weekday"):
+            idx[(e["season"], e["week"], e["weekday"])].append(e)
+        if e["date"] and e["type"] != "eve":
+            idx[tuple(map(int, e["date"].split(".")))].append(e)
+        if e["name"]:
+            idx[e["name"]].append(e)
+    return idx
+
+
+def lookup(d, idx):
+    label = d["label"]
+    if label in SPECIAL:
+        return idx.get(SPECIAL[label])
+    m = re.match(r"(\d+)월 (\d+)일", label)
+    if m:
+        return idx.get((int(m[1]), int(m[2])))
+    if label.startswith("고난주일"):
+        return idx.get(("lent", 6, WEEKDAYS[d["weekday"]]))
+    if d.get("season") and d.get("week") is not None and d.get("weekday") is not None:
+        hit = idx.get((d["season"], d["week"], WEEKDAYS[d["weekday"]]))
+        if hit:
+            return hit
+    names = {"승천일": ("easter", 6, "thu"), "승천일 금요일": ("easter", 6, "fri"),
+             "승천일 토요일": ("easter", 6, "sat")}
+    if label in names:
+        return idx.get(names[label])
+    key = {"성탄일": "성탄절", "공현일": "공현", "삼위일체주일": "삼위일체", "성령강림주일": "성령강림",
+           "거룩한 이름 예수(1월 1일)": "거룩한 이름 예수"}.get(label, label)
+    hits = [k for k in idx if isinstance(k, str) and bare(key) in bare(k) and "전" not in k[-3:]]
+    return idx.get(hits[0]) if len(hits) == 1 else None
+
+
+def pick(entry, slot, *offices):
+    """[본래 것, 대체 것…]"""
+    rows = [r for r in entry["readings"] if r["slot"] == slot and r["office"] in offices]
+    if slot == "psalm" and entry["date"] in FIRST_PSALM_ONLY:
+        rows = rows[:1]
+    out = []
+    for r in rows:
+        out += [SAME_PLACE.get(x["label"], x["label"]) for x in [r] + r.get("or", [])]
+    return out
+
+
+def main(src):
+    doc = json.loads(PATH.read_text(encoding="utf-8"))
+    idx = site_index(json.loads((pathlib.Path(src) / "office-readings.json").read_text(encoding="utf-8"))["entries"])
+    log = []
+
+    def put(d, box, k, new, tag):
+        if new and not same(box.get(k), new):
+            log.append(f"{d['label']} {tag}: {box.get(k)} → {new}")
+            box[k] = new
+
+    for d in doc["days"]:
+        entries = lookup(d, idx)
+        if not entries:
+            log.append(f"!! 사이트에서 찾지 못함: {d['label']}")
+            continue
+        eve = entries[0]["type"] == "eve"
+        for office in ("morning", "evening"):
+            row = pick(entries[0], "psalm", office)
+            if eve and office == "evening":
+                put(d, d["psalms"], "morning", " 또는 ".join(map(psalms, row)), "시편")
+            elif row and not eve:
+                box = d["psalms"] if d["psalms"] else (d.get("offices") or {}).get(office)
+                key = office if d["psalms"] else "psalms"
+                if box is not None:
+                    new = " 또는 ".join(map(psalms, row))
+                    # 「113, 114, 또는 118」과 「[83] or 42, 43」은 적는 꼴만 다르다
+                    old = re.sub(r",?\s*(또는|or)\s*", " 또는 ", box.get(key) or "")
+                    if not same(old, new) or " or " in (box.get(key) or ""):
+                        log.append(f"{d['label']} {office} 시편: {box.get(key)} → {new}")
+                        box[key] = new
+        if d["psalms"]:
+            d["psalms"]["raw"] = "   ✛ ".join(f"시편 {d['psalms'][k]}" for k in ("morning", "evening") if d["psalms"].get(k))
+
+        for office, box in (d.get("offices") or {}).items():
+            rows = [pick(entries[0], s, office) for s in ("first", "second", "gospel")]
+            new = [r[0] for r in rows if r]
+            for i, (a, b) in enumerate(zip(box["readings"], new)):
+                if not same(a, b):
+                    log.append(f"{d['label']} {office}: {a} → {b}")
+                    box["readings"][i] = b
+        if d.get("offices"):
+            continue
+
+        for cycle, box in d["readings"].items():
+            e = next((x for x in entries if x["cycle"] in (None, int(cycle) if cycle != "both" else None)), entries[0])
+            spare = []
+            for slot, k in (("first", "ot"), ("second", "epistle"), ("gospel", "gospel")):
+                row = pick(e, slot, "day", "morning") + pick(e, slot, "evening")
+                if not row:
+                    continue
+                # 성토요일 저녁의 로마서는 정과표 셋째 자리에, 전야의 복음서는 둘째 자리에 있다
+                if k == "gospel" and k not in box and "epistle" in box:
+                    k = "epistle"
+                if k == "epistle" and d["label"] == "고난주일 토요일":
+                    put(d, box, "gospel", row.pop(), f"{cycle}해 셋째")
+                put(d, box, k, row[0], f"{cycle}해 {k}")
+                spare += row[1:]
+            if spare and spare != box.get("alternates"):
+                box["alternates"] = spare
+                log.append(f"{d['label']} {cycle}해 대체: {d.get('alternates')} → {spare}")
+        if any("alternates" in b for b in d["readings"].values()):
+            d.pop("alternates", None)
+        elif d.get("alternates"):
+            log.append(f"?? 남은 대체 독서: {d['label']} {d['alternates']}")
+
+    doc["source"] = "대한성공회 기도서 「성무일과 성서정과표」. 장절은 viamedia.anglican.kr을 따른다."
+    PATH.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("\n".join(log))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

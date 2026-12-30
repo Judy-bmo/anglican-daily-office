@@ -25,7 +25,7 @@ interface OptionItem {
 const WHEN_RANGE = /([가-힣0-9 ]+?)\s*(?:에서|부터)\s*([가-힣0-9 ]+?)\s*까지/
 
 /** 선택지 끝에 붙은 성서 인용 — '…마십시오.(예레 14:9, 22)' */
-const OPTION_REF = /\(([1-3]?[가-힣]{2,4}\s*\d+[:\d\-,\s]*)\)\s*$/
+const OPTION_REF = /\(([1-3]?[가-힣]{2,4}\s*\d+[:\d\-,\s상하]*)\)\s*$/
 
 /**
  * 선택지의 표제가 '이름표'인가 '본문'인가.
@@ -389,7 +389,7 @@ export function OfficeView({
             slot={`${n + 1}독서 · ${c.slot}`}
             color={day.color}
             showText={showBibleText}
-            alternates={i === all.length - 1 ? (eve ?? lectionary).alternates : undefined}
+            alternates={i === all.length - 1 ? lectionary.alternates : undefined}
           />
           {outro(`out-${n}`)}
           {chooser(`cant-${n + 1}`, '독서 후 송가', ci, [

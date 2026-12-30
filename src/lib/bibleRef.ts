@@ -5,7 +5,7 @@
  *          '이사 42:(1-9)10-17', '1고린 10:14-17, 11:27-32', '시편 23'
  */
 import { loadBibleBooks, loadChapter } from './data'
-import { correctReference, shiftNumbering } from './errata'
+import { shiftNumbering } from './errata'
 import type { BibleBook, BibleVerse } from './types'
 
 /** 기도서 약어가 성서 웹 데이터의 약어와 다른 경우 */
@@ -57,7 +57,7 @@ function tidy(raw: string): string {
 }
 
 export function parseReference(raw: string, index: Map<string, BibleBook>): BibleRef {
-  const text = tidy(correctReference(raw)?.corrected ?? raw)
+  const text = tidy(raw)
   const m = text.match(/^([1-3]?\s*[가-힣]{2,4})\s*(.*)$/)
   const ref: BibleRef = { raw, bookName: '', bookId: null, ranges: [] }
   if (!m) return ref

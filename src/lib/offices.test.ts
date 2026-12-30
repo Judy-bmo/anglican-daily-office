@@ -43,7 +43,7 @@ describe('성무일과 예식문', () => {
     }
   })
 
-  it('아침기도의 초대송가 셋은 한 묶음이며, 절기 지시문은 해당 선택지에만 붙는다', () => {
+  it('아침기도의 시작송가 셋은 한 묶음이며, 절기 지시문은 해당 선택지에만 붙는다', () => {
     const plan = buildPlan(by.get('morning')!.blocks)
     const first = plan.find((p) => p.kind === 'options') as Extract<typeof plan[0], { kind: 'options' }>
     expect(first.options.map((o) => o.n)).toEqual([1, 2, 3])
@@ -63,7 +63,7 @@ describe('성무일과 예식문', () => {
     expect(optionWhen(first.options[0])).toBeUndefined()
     expect(optionLabel(first.options[2])).toBe('부활송가(Pascha nostrum) (부활주일~성령강림주일)')
     // 표제 뒤에 붙은 성서 인용은 목록에서 덜어 낸다
-    expect(optionLabel(first.options[0])).toBe('시편 95편(Venite)')
+    expect(optionLabel(first.options[0])).toBe('시편 95:1-7(Venite)')
     const evening = buildPlan(by.get('evening')!.blocks)
       .find((p) => p.kind === 'options') as Extract<typeof plan[0], { kind: 'options' }>
     expect(optionLabel(evening.options[0])).toBe('성모 마리아송가(Magnificat)')
@@ -124,7 +124,7 @@ describe('선택지 표시', () => {
     const groups = buildPlan(noon.blocks).filter((p) => p.kind === 'options')
     const lesson = groups[1] as Extract<(typeof groups)[0], { kind: 'options' }>
     // 성서소구는 끝에 붙은 성서 인용을 이름으로 쓴다
-    expect(lesson.options.map(optionLabel)).toEqual(['로마 5:5', '2고린 2:17-18', '말라 1:11'])
+    expect(lesson.options.map(optionLabel)).toEqual(['로마 5:3하-5', '2고린 5:17-18', '말라 1:11'])
     // 인용이 없는 기도문은 앞부분만 잘라 보여 준다
     const closing = groups[2] as Extract<(typeof groups)[0], { kind: 'options' }>
     for (const label of closing.options.map(optionLabel)) {
@@ -180,7 +180,7 @@ describe('낭독 구간', () => {
   it('부활절기에는 부활송가를 읽는다', () => {
     const morning = by.get('morning')!
     const 부활 = speechChunks(morning, describeDay('2026-04-20')).map((c) => c.text).join(' ')
-    expect(부활).toContain('과월절 어린양')
+    expect(부활).toContain('과월절 어린 양')
     const 연중 = speechChunks(morning, describeDay('2026-08-29')).map((c) => c.text).join(' ')
     expect(연중).toContain('어서 와 주님께 기쁜 노래')
   })

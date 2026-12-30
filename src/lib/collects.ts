@@ -104,7 +104,7 @@ function mustMove(day: ChurchDay): boolean {
  * 지킨다 (29쪽). 옮긴 자리에 다른 주요축일이 있으면 그다음 날로 미룬다.
  */
 export function movedFeasts(year: number, { feasts, feastCollects }: FeastData): Map<string, FeastCollect> {
-  const majors = feastCollects.feasts.filter((c) => rankOf(c, feasts) !== 'feast')
+  const majors = feastCollects.feasts.filter((c) => !c.secondary && rankOf(c, feasts) !== 'feast')
   const taken = new Set(majors.map((c) => isoDate(utc(year, c.month, c.day))))
   const moved = new Map<string, FeastCollect>()
   for (const c of majors) {
@@ -145,7 +145,7 @@ function likelyCommon(name: string): string {
 }
 
 /** 축일표에 있으나 성인의 축일이 아닌 날 */
-const NOT_A_SAINT = /기도일|기념\s*일/
+const NOT_A_SAINT = /기도일|기념\s*일|삼일절|광복절/
 
 export interface CollectChoice {
   /** 고르는 목록에 적을 말 */
@@ -199,7 +199,7 @@ export function collectChoices(
 
   // 축일(주요축일이 아닌)은 주일·대축일·성주간·부활주간과 겹치면 생략한다 (29쪽)
   const omitted = day.isSunday || mustMove(day)
-  const own = feastCollects.feasts.find((c) => keyOf(c) === today)
+  const own = feastCollects.feasts.find((c) => keyOf(c) === today && !c.secondary)
   if (own) {
     const rank = rankOf(own, feasts)
     const kept = rank === 'principal' || ABOVE_SUNDAYS.has(today)
@@ -207,6 +207,9 @@ export function collectChoices(
       || (rank === 'feast' && !omitted && !moved)
     ;(kept ? first : last).push(proper(own))
   }
+
+  // 같은 날의 다른 기도 — 노동자의 날, 광복절
+  last.push(...feastCollects.feasts.filter((c) => keyOf(c) === today && c.secondary).map((c) => proper(c)))
 
   // 제 본기도가 없는 성인 — 기념일은 특정한 본기도를 쓰지 않는다 (30쪽)
   const saints = feasts.filter((f) =>
