@@ -36,8 +36,8 @@ export function ReadingBlock({ reference, slot, color, showText, alternates = []
   return (
     <section className="office-section mb-6">
       <h4 className="mb-2 flex flex-wrap items-baseline gap-2">
-        {slot && <span className="text-xs" style={{ color: 'var(--ink-faint)' }}>{slot}</span>}
-        <span className="text-[0.95em]" style={{ color: 'var(--accent)' }}>{reference}</span>
+        {slot && <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{slot}</span>}
+        <span className="font-semibold" style={{ color: 'var(--accent)' }}>{reference}</span>
       </h4>
 
       {showText && (
@@ -50,7 +50,7 @@ export function ReadingBlock({ reference, slot, color, showText, alternates = []
                 {passage.verses.map((v, i) => (
                   <span key={`${v.chapter}-${v.number}`} style={v.optional ? { color: 'var(--ink-muted)' } : undefined}>
                     {i > 0 && v.paragraphBreak && <br />}
-                    <sup className="mr-1 text-[0.65em] tabular-nums" style={{ color: 'var(--ink-faint)' }}>
+                    <sup className="mr-1 text-[0.7em] tabular-nums" style={{ color: 'var(--ink-faint)' }}>
                       {labels[i]}
                     </sup>
                     {v.text}{' '}

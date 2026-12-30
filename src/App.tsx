@@ -78,7 +78,7 @@ export default function App() {
   return (
     <div className="min-h-dvh pb-28">
       <InstallPrompt />
-      <main className="mx-auto max-w-2xl px-6 pt-10">
+      <main className="mx-auto max-w-2xl px-5 pt-8">
         {view === 'today' && (
           <TodayPage
             daily={daily}

@@ -23,7 +23,7 @@ export function tidyFavoriteText(text: string, type: Favorite['type'], reference
 function renderInlineVerses(text: string) {
   return splitVerseMarks(text).map((seg, i) =>
     seg.verse ? (
-      <sup key={i} className="mr-1 text-[0.65em] tabular-nums" style={{ color: 'var(--ink-faint)' }}>
+      <sup key={i} className="mr-1 text-[0.72em] tabular-nums" style={{ color: 'var(--ink-faint)' }}>
         {seg.text}
       </sup>
     ) : (
@@ -50,7 +50,7 @@ function renderVerses(text: string) {
     return (
       <p key={i} className="flex gap-1.5">
         <span
-          className="shrink-0 pt-[0.2em] text-[0.65em] tabular-nums"
+          className="shrink-0 pt-[0.2em] text-[0.72em] tabular-nums"
           style={{ color: 'var(--ink-faint)', minWidth: '1.7em', textAlign: 'right' }}
         >{m[1]}</span>
         <span className="min-w-0 flex-1">{m[2]}</span>

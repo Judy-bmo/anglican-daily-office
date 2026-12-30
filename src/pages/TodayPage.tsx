@@ -25,7 +25,7 @@ export function TodayPage({ daily, completed, streak, threshold, onOpen, onShift
   const { day, feasts, lectionary } = daily
   return (
     <div>
-      <nav className="no-print mb-5 flex items-center justify-between text-sm">
+      <nav className="no-print -mx-2 mb-3 flex items-center justify-between text-sm">
         <button className="tap px-2" style={{ color: 'var(--ink-muted)' }} onClick={() => onShiftDay(-1)}>← 어제</button>
         {!isToday && <span style={{ color: 'var(--accent)' }}>다른 날 보기</span>}
         <button className="tap px-2" style={{ color: 'var(--ink-muted)' }} onClick={() => onShiftDay(1)}>내일 →</button>
@@ -47,7 +47,7 @@ export function TodayPage({ daily, completed, streak, threshold, onOpen, onShift
             <li key={o.id}>
               <button
                 onClick={() => onOpen(o.id)}
-                className="tap flex w-full items-center gap-4 rounded-2xl border p-5 text-left transition-colors"
+                className="tap flex w-full items-center gap-4 rounded-2xl border px-5 py-3.5 text-left transition-colors"
                 style={{
                   borderColor: done ? 'var(--accent)' : 'var(--rule)',
                   background: done ? 'var(--accent-soft)' : 'var(--paper-raised)',
@@ -57,7 +57,7 @@ export function TodayPage({ daily, completed, streak, threshold, onOpen, onShift
                   {done ? '✓' : '○'}
                 </span>
                 <span className="flex-1">
-                  <span className="block text-[1.05em]">{o.title}</span>
+                  <span className="block text-[1.12em] font-semibold">{o.title}</span>
                   <span className="block text-sm" style={{ color: 'var(--ink-muted)' }}>{o.when} · {o.note}</span>
                 </span>
               </button>
@@ -72,8 +72,8 @@ export function TodayPage({ daily, completed, streak, threshold, onOpen, onShift
 
       {lectionary && (
         <section className="mt-9 rounded-2xl border p-5" style={{ borderColor: 'var(--rule)' }}>
-          <h2 className="mb-3 text-sm" style={{ color: 'var(--accent)' }}>오늘의 전례독서</h2>
-          <dl className="space-y-1.5 text-sm">
+          <h2 className="mb-3 font-semibold" style={{ color: 'var(--accent)' }}>오늘의 전례독서</h2>
+          <dl className="space-y-2 text-sm">
             <div className="flex gap-3">
               <dt className="w-14 shrink-0" style={{ color: 'var(--ink-faint)' }}>시편</dt>
               <dd>
