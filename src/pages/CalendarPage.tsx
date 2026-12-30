@@ -109,14 +109,14 @@ export function CalendarPage({ date, data, onPick }: Props) {
       </div>
 
       {/* 보기 전환은 왼쪽에 묶고 인쇄는 오른쪽에 따로 둔다 — 좁은 화면에서도 한 줄에 들어간다 */}
-      <div className="mb-5 flex items-center justify-between gap-2 text-sm">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex gap-2">
           {(['grid', 'list'] as const).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
               aria-pressed={mode === m}
-              className="tap rounded-full px-4 py-1.5"
+              className="tap shrink-0 whitespace-nowrap rounded-full px-4 py-1.5"
               style={mode === m
                 ? { background: 'var(--accent)', color: 'var(--paper)' }
                 : { border: '1px solid var(--rule)', color: 'var(--ink-muted)' }}
@@ -124,7 +124,7 @@ export function CalendarPage({ date, data, onPick }: Props) {
           ))}
         </div>
         <button
-          className="tap shrink-0 rounded-full border px-4 py-1.5"
+          className="tap shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5"
           style={{ borderColor: 'var(--rule)', color: 'var(--ink-muted)' }}
           aria-label={mode === 'grid'
             ? '이번 달 독서를 달력 모양으로 인쇄'
