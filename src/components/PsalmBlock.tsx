@@ -22,7 +22,7 @@ function inRange(n: string | null | undefined, verses?: string): boolean {
 }
 
 export function PsalmBlock({ spec, psalm, color, showGloria = true }: Props) {
-  const label = `시편 ${spec.number}${spec.verses ? `:${spec.verses}` : ''}편`
+  const label = spec.verses ? `시편 ${spec.number}:${spec.verses}` : `시편 ${spec.number}편`
   if (!psalm) {
     return <p className="text-sm" style={{ color: 'var(--ink-faint)' }}>{label} — 본문을 찾지 못했습니다.</p>
   }
