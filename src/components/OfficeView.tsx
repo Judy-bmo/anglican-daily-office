@@ -4,9 +4,10 @@ import type { OfficeLectionary } from '../lib/lectionary'
 import type { AppData } from '../lib/useApp'
 import type { Canticle, CanticleRule, OfficeBlock, OfficeDoc } from '../lib/types'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
-import { resolveCollect } from '../lib/collects'
+import { collectChoices } from '../lib/collects'
 import { PsalmBlock } from './PsalmBlock'
 import { ReadingBlock } from './ReadingBlock'
+import { Selectable } from './Selectable'
 import { speechText } from '../lib/tts'
 
 /* ─────────  선택지 묶기  ───────── */
@@ -129,6 +130,20 @@ export function preferredOption(options: OptionItem[], day: ChurchDay): number {
   if (i >= 0) return easter ? i : 0
   return 0
 }
+
+/** 즐겨찾기에 담을 이름 — 라틴어 첫 구절은 뗀다. '시편 95편(Venite)' → '시편 95편' */
+export const chantName = (title: string) => title.replace(/\s*\(.*$/, '').trim()
+
+/** 즐겨찾기·공유카드에 담을 글. 절 번호와 송영 표시를 함께 남긴다 */
+export function chantText(blocks: Array<{ n?: number | string; marker?: string; text?: string }>): string {
+  return blocks
+    .map((b) => `${b.n ?? b.marker ?? ''} ${b.text ?? ''}`.trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** 저녁기도 시작송가 — 절 번호 없이 이름 한 줄 뒤에 본문이 이어진다 */
+const PHOS_HILARON = /^은혜로운 빛이여\s*\(/
 
 /* ─────────  본문 렌더링  ───────── */
 
@@ -292,6 +307,7 @@ export function OfficeView({
       {c.rubric && (
         <p className="my-2 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{c.rubric}</p>
       )}
+      <Selectable reference={c.name} text={chantText(c.verses)} type="canticle" color={day.color}>
       {c.verses.map((v, i) => (
         <p key={i} id={`${key}-${i}`}
            className={`prayer-text my-1 flex gap-3 ${speakingId === `${key}-${i}` ? 'speaking' : ''}`}>
@@ -302,6 +318,7 @@ export function OfficeView({
           <span>{v.text}</span>
         </p>
       ))}
+      </Selectable>
     </div>
   )
 
@@ -427,30 +444,31 @@ export function OfficeView({
    * 오늘의 본기도.
    *
    * 예식문은 「교회력에 따른 오늘의 본기도를 드린다」고만 적어 두었고, 기도문은
-   * 41~84쪽에 따로 실려 있다. 주일에는 그해 주기의 기도를, 평일에는 그 주간의
-   * 기도를 드린다. 한 날에 기도가 여럿이면 모두 보이고 고를 수 있게 한다.
+   * 41~102쪽에 따로 실려 있다. 주일에는 그해 주기의 기도를, 평일에는 그 주간의
+   * 기도를, 축일에는 축일의 기도를 드린다. 고를 것이 여럿이면 고르게 한다.
    */
   const collectSection = () => {
-    const hit = resolveCollect(data.collects, day)
-    if (!hit) return <p style={{ color: 'var(--ink-faint)' }}>오늘의 본기도를 찾지 못했습니다.</p>
-    const at = hit.texts.length > 1
-      ? Math.min(chosen['collect'] ?? 0, hit.texts.length - 1)
-      : 0
+    const all = collectChoices(data, day)
+    if (!all.length) return <p style={{ color: 'var(--ink-faint)' }}>오늘의 본기도를 찾지 못했습니다.</p>
+    const at = Math.min(chosen['collect'] ?? 0, all.length - 1)
+    const pick = all[at]
     return (
       <div className="office-section">
+        {all.length > 1 && chooser('collect', '기도문', at,
+          all.map((c, i) => ({ value: i, text: c.label })))}
         <p className="mb-3 text-sm" style={{ color: 'var(--ink-muted)' }}>
-          {hit.source.name}
-          {hit.cycle !== '전부' && ` · ${hit.cycle}${hit.cycle === '주간' ? '' : '해'}`}
-          <span style={{ color: 'var(--ink-faint)' }}> · 기도서 {hit.source.page}쪽</span>
+          {pick.title}
+          <span style={{ color: 'var(--ink-faint)' }}> · 기도서 {pick.page}쪽</span>
         </p>
-        {hit.source.rubric && (
-          <p className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{hit.source.rubric}</p>
+        {pick.rubric && (
+          <p className="my-3 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>{pick.rubric}</p>
         )}
-        {hit.texts.length > 1 && chooser('collect', '기도문', at,
-          hit.texts.map((t, i) => ({ value: i, text: `${i + 1}) ${t.slice(0, 28)}…` })))}
+        {pick.note && (
+          <p className="my-3 text-sm" style={{ color: 'var(--ink-muted)' }}>{pick.note}</p>
+        )}
         <p id="collect-text"
            className={`prayer-text my-2 ${speakingId === 'collect-text' ? 'speaking' : ''}`}>
-          {hit.texts[at]}
+          {pick.text}
         </p>
       </div>
     )
@@ -498,7 +516,12 @@ export function OfficeView({
         ) : (
           <h4 className="mb-2 text-[0.95em]" style={{ color: 'var(--accent)' }}>{opt.n}) {opt.title}</h4>
         )}
-        {opt.blocks.map((b, bi) => renderBlock(b, `${item.id}-${bi}`))}
+        {opt.blocks.some((b) => b.type === 'verse') ? (
+          <Selectable reference={chantName(opt.title)} text={chantText(opt.blocks)} color={day.color}
+                      type={opt.title.startsWith('시편') ? 'psalm' : 'canticle'}>
+            {opt.blocks.map((b, bi) => renderBlock(b, `${item.id}-${bi}`))}
+          </Selectable>
+        ) : opt.blocks.map((b, bi) => renderBlock(b, `${item.id}-${bi}`))}
         {showOtherOptions && (
           <div className="print-only">
             {item.options.filter((_, oi) => oi !== pick).map((o) => (
@@ -546,6 +569,30 @@ export function OfficeView({
       }
       i = end - 1
       continue
+    }
+
+    // 고르는 묶음이 아닌 자리에 놓인 송가 — 저녁기도 「은혜로운 빛이여」, 밤기도 「시므온송가」
+    const chant = item.kind === 'block'
+      && ((isSection && title.endsWith('송가') && plan[i + 1]?.kind === 'block')
+          || PHOS_HILARON.test(item.block.text ?? ''))
+    if (!slot && chant) {
+      const lines: OfficeBlock[] = []
+      while (i + 1 + lines.length < plan.length) {
+        const next = plan[i + 1 + lines.length]
+        if (next.kind !== 'block' || !['text', 'verse', 'response'].includes(next.block.type)) break
+        lines.push(next.block)
+      }
+      if (lines.length) {
+        nodes.push(renderItem(item, String(i)))
+        nodes.push(
+          <Selectable key={`chant-${i}`} reference={chantName(item.block.title ?? item.block.text ?? '')}
+                      text={chantText(lines)} type="canticle" color={day.color}>
+            {lines.map((b, n) => renderBlock(b, String(i + 1 + n)))}
+          </Selectable>,
+        )
+        i += lines.length
+        continue
+      }
     }
 
     if (!slot) {

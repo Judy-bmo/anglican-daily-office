@@ -14,7 +14,7 @@ export interface PrayerRecord {
 
 export interface Favorite {
   id: string
-  type: 'psalm' | 'reading' | 'prayer'
+  type: 'psalm' | 'reading' | 'canticle' | 'prayer'
   reference: string
   text: string
   savedAt: string

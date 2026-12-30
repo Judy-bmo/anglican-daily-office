@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { describeDay, isoDate, toUtcDay, type ChurchDay } from './churchCalendar'
 import {
-  loadCanticles, loadCollects, loadFeasts, loadLectionary, loadOffices, loadPsalter,
+  loadCanticles, loadCollects, loadFeastCollects, loadFeasts, loadLectionary, loadOffices, loadPsalter,
 } from './data'
 import { buildIndex, resolveLectionary, type LectionaryIndex, type OfficeLectionary } from './lectionary'
 import { applyFontScale, applySeasonColor, applyTheme } from './theme'
@@ -10,7 +10,7 @@ import {
   streakOf, unmarkCompleted, type PrayerRecord, type Settings,
 } from './storage'
 import type {
-  Canticle, CanticleRule, CollectDay, Feast, OfficeDoc, OfficeId, Psalm,
+  Canticle, CanticleRule, CollectDay, CommonCollect, Feast, FeastCollect, OfficeDoc, OfficeId, Psalm,
 } from './types'
 
 export interface AppData {
@@ -25,6 +25,8 @@ export interface AppData {
   canticleTable: CanticleRule[]
   /** 교회력에 따른 오늘의 본기도 (41~84쪽) */
   collects: CollectDay[]
+  /** 축일 본기도와 성인 공통 본기도 (85~102쪽) */
+  feastCollects: { feasts: FeastCollect[]; commons: CommonCollect[] }
 }
 
 export function useAppData() {
@@ -34,8 +36,8 @@ export function useAppData() {
   useEffect(() => {
     let alive = true
     Promise.all([loadOffices(), loadLectionary(), loadPsalter(), loadFeasts(), loadCanticles(),
-            loadCollects()])
-      .then(([offices, lect, psalms, feasts, canticles, collects]) => {
+            loadCollects(), loadFeastCollects()])
+      .then(([offices, lect, psalms, feasts, canticles, collects, feastCollects]) => {
         if (!alive) return
         setData({
           offices,
@@ -46,6 +48,7 @@ export function useAppData() {
           canticles: canticles.canticles,
           canticleTable: canticles.table,
           collects,
+          feastCollects,
         })
       })
       .catch((e: Error) => alive && setError(e.message))

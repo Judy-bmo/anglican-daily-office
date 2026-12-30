@@ -6,7 +6,7 @@ import type { LiturgicalColor } from '../lib/churchCalendar'
 interface Props {
   reference: string
   text: string
-  type: 'psalm' | 'reading' | 'prayer'
+  type: 'psalm' | 'reading' | 'canticle' | 'prayer'
   color: LiturgicalColor
   children: ReactNode
   className?: string

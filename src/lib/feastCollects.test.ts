@@ -1,0 +1,98 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { collectChoices, movedFeasts } from './collects'
+import { addDays, describeDay, isoDate, utc } from './churchCalendar'
+
+const read = (f: string) => JSON.parse(readFileSync(`public/data/${f}.json`, 'utf8'))
+const data = {
+  collects: read('collects').collects,
+  feasts: read('feasts').feasts,
+  feastCollects: read('feast-collects'),
+}
+const labels = (iso: string) => collectChoices(data, describeDay(iso)).map((c) => c.label)
+const first = (iso: string) => labels(iso)[0]
+
+describe('축일 본기도 (기도서 85~102쪽)', () => {
+  it('마흔한 날과 성인 공통 여섯 갈래가 실려 있고 끝까지 맺어진다', () => {
+    const { feasts, commons } = data.feastCollects
+    expect(feasts).toHaveLength(41)
+    expect(commons).toHaveLength(6)
+    for (const c of [...feasts, ...commons]) {
+      // 5월 3일은 예식서에 없어 맺음말 없이 책 본문 그대로다
+      const end = c.month === 5 && c.day === 3 ? '이르게 하소서.' : '아멘'
+      expect(c.text.endsWith(end), c.name).toBe(true)
+      expect(c.name).not.toMatch(/[홍백자]색|사이의/)
+    }
+  })
+
+  it('실린 날은 모두 월별 축일표에 있는 날이다', () => {
+    for (const c of data.feastCollects.feasts) {
+      expect(data.feasts.some((f: typeof c) => f.month === c.month && f.day === c.day), c.name).toBe(true)
+    }
+  })
+
+  it('평일의 축일에는 축일 본기도가 먼저 오고 그 주간의 기도도 남는다', () => {
+    const got = labels('2026-10-28')
+    expect(got[0]).toBe('축일 · 사도 성 시몬과 유다')
+    expect(got[1]).toMatch(/^연중 30주일 · 주간/)
+  })
+
+  it('연중 주일에는 그보다 앞서는 축일만 먼저 온다 (28쪽)', () => {
+    expect(first('2025-06-29')).toBe('축일 · 사도 성 베드로와 바울로')
+    expect(first('2027-10-31')).toMatch(/^연중/)
+    expect(first('2026-10-18')).toMatch(/^연중/)            // 성 루가
+    expect(labels('2026-10-18')).toContain('축일 · 성 루가')
+    expect(first('2025-02-02')).toBe('축일 · 주의 봉헌')
+    expect(first('2026-11-01')).toBe('축일 · 모든 성인의 날')
+  })
+
+  it('절기 주일과 겹친 주요축일은 월요일로 옮긴다 (29쪽)', () => {
+    expect(first('2025-11-30')).toMatch(/^대림 1주일/)
+    expect(first('2025-12-01')).toBe('축일 · 사도 성 안드레아')
+    expect(collectChoices(data, describeDay('2025-12-01'))[0].note).toBe('11월 30일에서 옮겨 지킵니다.')
+  })
+
+  it('성주간·부활주간과 겹친 주요축일은 그 주간 뒤로 옮긴다 (29쪽)', () => {
+    // 2027년 부활주일은 3월 28일 — 성모수태고지가 성목요일이다
+    expect(first('2027-03-25')).toMatch(/^성목요일/)
+    expect(first('2027-04-05')).toBe('축일 · 성모수태고지')
+    // 2008년에는 성 요셉과 성모수태고지가 함께 밀린다
+    expect([...movedFeasts(2008, data)].slice(0, 2).map(([d, c]) => [d, c.name])).toEqual([
+      ['2008-03-31', '성 요셉'], ['2008-04-01', '성모수태고지'],
+    ])
+  })
+
+  it('제 본기도가 없는 성인의 날에는 성인 공통을 고를 수 있다 (85쪽)', () => {
+    const got = labels('2026-01-21')                        // 아그네스(순교자)
+    expect(got[0]).toMatch(/^연중 2주일/)
+    expect(got[1]).toBe('성인 공통 · 순교자')
+    expect(got).toHaveLength(7)
+    const agnes = collectChoices(data, describeDay('2026-01-21'))[1]
+    expect(agnes.note).toContain('아그네스')
+    expect(agnes.text).toContain('( )')
+  })
+
+  it('기념일과 기도일에는 성인 공통을 내놓지 않는다 (30쪽)', () => {
+    expect(labels('2026-07-06').some((l) => l.startsWith('성인'))).toBe(false)   // 토마스 모어
+    expect(labels('2026-02-11').some((l) => l.startsWith('성인'))).toBe(false)   // 병자를 위한 기도일
+  })
+
+  it('2024~2035년에 주요축일마다 첫자리에 오는 날이 하루 있다', () => {
+    const 연중주일에_비켜나는_날 = (iso: string) => describeDay(iso).isSunday
+    for (let y = 2024; y <= 2035; y++) {
+      const seen = new Set<string>()
+      for (let d = utc(y, 1, 1); d <= utc(y, 12, 31); d = addDays(d, 1)) {
+        const l = first(isoDate(d))
+        expect(l, isoDate(d)).toBeTruthy()
+        if (l.startsWith('축일')) seen.add(l.slice(5))
+      }
+      for (const c of data.feastCollects.feasts) {
+        const major = data.feasts.some((f: { month: number; day: number; rank: string }) =>
+          f.month === c.month && f.day === c.day && f.rank === 'major')
+        if (major && !연중주일에_비켜나는_날(isoDate(utc(y, c.month, c.day)))) {
+          expect(seen.has(c.name), `${y} ${c.name}`).toBe(true)
+        }
+      }
+    }
+  })
+})

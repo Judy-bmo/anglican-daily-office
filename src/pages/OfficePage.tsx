@@ -4,7 +4,7 @@ import {
   readingChoices, speechChunks, toggleReadingMask,
 } from '../components/OfficeView'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
-import { resolveCollect } from '../lib/collects'
+import { collectChoices } from '../lib/collects'
 import { TtsBar } from '../components/TtsBar'
 import { formatKoreanDate } from '../components/DayHeader'
 import { officePrintTitle, printWithTitle } from '../lib/print'
@@ -63,7 +63,7 @@ export function OfficePage({
     return name ? data.canticles.findIndex((c) => c.name === name) : -1
   }
   const pickedCount = choices.filter((_, i) => readMask & (1 << i)).length
-  const collect = doc.lectionaryLinked ? resolveCollect(data.collects, day) : null
+  const collects = doc.lectionaryLinked ? collectChoices(data, day) : []
 
   const chunks = useMemo(
     () => speechChunks(doc, day, chosen,
@@ -190,17 +190,17 @@ export function OfficePage({
             </div>
           )}
 
-          {collect && collect.texts.length > 1 && (
+          {collects.length > 1 && (
             <label className="mb-4 block text-sm">
               <span className="mb-1 block" style={{ color: 'var(--ink-muted)' }}>오늘의 본기도</span>
               <select
                 className="tap w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
                 style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
-                value={Math.min(chosen['collect'] ?? 0, collect.texts.length - 1)}
+                value={Math.min(chosen['collect'] ?? 0, collects.length - 1)}
                 onChange={(e) => choose('collect', Number(e.target.value))}
               >
-                {collect.texts.map((t, i) => (
-                  <option key={i} value={i}>{i + 1}) {t.slice(0, 30)}…</option>
+                {collects.map((c, i) => (
+                  <option key={i} value={i}>{c.label}</option>
                 ))}
               </select>
             </label>
