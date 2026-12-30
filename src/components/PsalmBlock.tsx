@@ -32,10 +32,10 @@ export function PsalmBlock({ spec, psalm, color, showGloria = true }: Props) {
     <section className="office-section mb-7">
       <h4 className="mb-2.5 font-semibold" style={{ color: 'var(--accent)' }}>
         {label}
-        {spec.optional && <span className="ml-2 text-sm font-normal" style={{ color: 'var(--ink-faint)' }}>(선택)</span>}
-        {spec.alternative && <span className="ml-2 text-sm font-normal" style={{ color: 'var(--ink-faint)' }}>(또는)</span>}
+        {spec.optional && <span className="ml-2 font-sans text-sm font-normal" style={{ color: 'var(--ink-faint)' }}>(선택)</span>}
+        {spec.alternative && <span className="ml-2 font-sans text-sm font-normal" style={{ color: 'var(--ink-faint)' }}>(또는)</span>}
         {verses.some((v) => v.optional) && (
-          <span className="ml-2 text-xs font-normal" style={{ color: 'var(--ink-faint)' }}>괄호 안의 절은 생략할 수 있습니다</span>
+          <span className="ml-2 font-sans text-xs font-normal" style={{ color: 'var(--ink-faint)' }}>괄호 안의 절은 생략할 수 있습니다</span>
         )}
       </h4>
       <Selectable reference={label} text={plain} type="psalm" color={color}>

@@ -118,6 +118,7 @@ src/lib/storage.ts          기도 기록·즐겨찾기·설정 (IndexedDB, 기�
 src/lib/tts.ts              음성 낭독
 src/components/OfficeView   예식문 렌더링과 성서정과 삽입
 tools/                      PDF 추출 파이프라인
+tools/subset_font.py        본문 글꼴(Noto Serif KR, OFL)에서 앱에 나오는 글자만 남기기
 public/data/                생성된 데이터
 ```
 

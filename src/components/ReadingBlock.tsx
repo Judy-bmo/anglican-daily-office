@@ -36,12 +36,12 @@ export function ReadingBlock({ reference, slot, color, showText, alternates = []
   return (
     <section className="office-section mb-6">
       <h4 className="mb-2 flex flex-wrap items-baseline gap-2">
-        {slot && <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{slot}</span>}
+        {slot && <span className="font-sans text-sm font-normal tracking-normal" style={{ color: 'var(--ink-faint)' }}>{slot}</span>}
         <span className="font-semibold" style={{ color: 'var(--accent)' }}>{reference}</span>
       </h4>
 
       {showText && (
-        <div className="reading-block rounded-r px-4 py-3">
+        <div className="reading-block">
           {loading && <p className="text-sm" style={{ color: 'var(--ink-faint)' }}>본문을 불러오는 중…</p>}
           {passage?.error && <p className="text-sm" style={{ color: 'var(--ink-faint)' }}>{passage.error}</p>}
           {passage && !passage.error && (

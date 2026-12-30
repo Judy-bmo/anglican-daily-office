@@ -69,7 +69,7 @@ export function FavoritesPage({ color, fontScale, onFontScale }: { color: Liturg
   if (!items.length) {
     return (
       <div>
-        <h1 className="mb-3 text-[1.5em] font-semibold">즐겨찾기</h1>
+        <h1 className="mb-3 text-[1.8em] font-bold">즐겨찾기</h1>
         <p style={{ color: 'var(--ink-muted)' }}>
           기도 중 시편이나 독서, 송가를 눌러 담아 두면 여기 모입니다.
         </p>
@@ -80,12 +80,12 @@ export function FavoritesPage({ color, fontScale, onFontScale }: { color: Liturg
   return (
     <div>
       <div className="mb-6 flex items-center justify-between gap-2">
-        <h1 className="text-[1.5em] font-semibold">즐겨찾기 <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{items.length}</span></h1>
+        <h1 className="text-[1.8em] font-bold">즐겨찾기 <span className="text-sm" style={{ color: 'var(--ink-faint)' }}>{items.length}</span></h1>
         <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
       </div>
       <ul className="space-y-4">
         {items.map((f) => (
-          <li key={f.id} className="rounded-2xl border p-5" style={{ borderColor: 'var(--rule)' }}>
+          <li key={f.id} className="card p-5">
             <p className="mb-2 text-sm">
               {/* '시편 시편 20편'처럼 겹치지 않게, 출처가 이미 갈래를 말하면 딱지를 생략한다 */}
               {!f.reference.startsWith(TYPE_LABEL[f.type]) && (

@@ -6,6 +6,7 @@ import {
 import { assignedCanticles, canticleLabel, usesFeastCanticles } from '../lib/canticles'
 import { collectChoices } from '../lib/collects'
 import { FontSizeButtons, type FontSizeProps } from '../components/FontSizeButtons'
+import { Icon } from '../components/Icon'
 import { TopBar } from '../components/TopBar'
 import { TtsBar } from '../components/TtsBar'
 import { formatKoreanDate } from '../components/DayHeader'
@@ -78,7 +79,7 @@ export function OfficePage({
     <div>
       <TopBar>
         <button className="btn" onClick={onBack}>
-          ← 오늘
+          <Icon name="left" size="1.15em" className="-ml-1" />오늘
         </button>
         <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
         <button
@@ -98,7 +99,7 @@ export function OfficePage({
         <p className="text-sm" style={{ color: 'var(--ink-muted)' }}>
           {formatKoreanDate(day.date)} · {day.name}
         </p>
-        <h1 className="mt-1 text-[1.7em] font-semibold">{doc.title}</h1>
+        <h1 className="mt-1 text-[2em] leading-tight font-bold">{doc.title}</h1>
         {!doc.lectionaryLinked && (
           <p className="mt-2 text-sm" style={{ color: 'var(--ink-muted)' }}>
             기도서 구조상 날짜별 전례독서를 따르지 않는 예식입니다. 아래에서 시편과 성서소구를 고를 수 있습니다.
@@ -108,8 +109,7 @@ export function OfficePage({
 
       {printOpen && (
         <section
-          className="no-print mb-7 rounded-2xl border p-5"
-          style={{ borderColor: 'var(--rule)' }}
+          className="no-print card mb-7 p-5"
         >
           <h2 className="mb-1 text-sm" style={{ color: 'var(--accent)' }}>인쇄할 내용 고르기</h2>
           <p className="mb-4 text-sm" style={{ color: 'var(--ink-muted)' }}>

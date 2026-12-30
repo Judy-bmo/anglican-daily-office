@@ -1,4 +1,5 @@
 import { FontSizeButtons, type FontSizeProps } from '../components/FontSizeButtons'
+import { Icon } from '../components/Icon'
 import { TopBar } from '../components/TopBar'
 import { GUIDELINES } from '../lib/guidelines'
 
@@ -10,11 +11,11 @@ export function GuidePage({ onBack, fontScale, onFontScale }: { onBack: () => vo
     <div>
       <TopBar>
         <button className="btn" onClick={onBack}>
-          ← 오늘
+          <Icon name="left" size="1.15em" className="-ml-1" />오늘
         </button>
         <FontSizeButtons fontScale={fontScale} onFontScale={onFontScale} />
       </TopBar>
-      <h1 className="mb-6 text-[1.7em] font-semibold">성무일과 지침</h1>
+      <h1 className="mb-6 text-[1.8em] font-bold">성무일과 지침</h1>
       <ol className="space-y-5">
         {GUIDELINES.map((g, i) => (
           <li key={i} className="flex gap-3">

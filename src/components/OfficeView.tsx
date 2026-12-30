@@ -214,9 +214,8 @@ export function OfficeView({
         )
       case 'section':
         return (
-          <h3 key={key} id={id} className="mt-12 mb-4 flex items-baseline gap-2.5 border-b pb-2 text-[1.2em] leading-snug font-semibold print:mt-10 print:mb-3 print:pb-1 print:text-[1.05em]"
-              style={{ borderColor: 'var(--rule)' }}>
-            <span className="tabular-nums" style={{ color: 'var(--accent)' }}>{b.n}</span>
+          <h3 key={key} id={id} className="section-head">
+            <span className="section-n">{b.n}</span>
             {b.title}
           </h3>
         )
@@ -275,10 +274,10 @@ export function OfficeView({
   /** 송가 한 편 */
   const canticleBlock = (c: Canticle, key: string) => (
     <div key={key} className="office-section my-4">
-      <p className="mb-2 font-semibold">
+      <p className="title mb-2 font-semibold">
         {c.name}
         {c.latin && (
-          <span className="ml-2 text-[0.85em] italic" style={{ color: 'var(--ink-muted)' }}>{c.latin}</span>
+          <span className="ml-2 text-[0.85em] font-normal italic" style={{ color: 'var(--ink-muted)' }}>{c.latin}</span>
         )}
         {c.ref && (
           <span className="ml-2 text-[0.85em]" style={{ color: 'var(--ink-faint)' }}>{c.ref}</span>
@@ -610,9 +609,8 @@ export function OfficeView({
     nodes.push(
       <div key={`sec-${i}`}>
         {slot === 'readings' && isSection ? (
-          <h3 className="mt-12 mb-4 flex items-baseline gap-2.5 border-b pb-2 text-[1.2em] leading-snug font-semibold print:mt-10 print:mb-3 print:pb-1 print:text-[1.05em]"
-              style={{ borderColor: 'var(--rule)' }}>
-            <span className="tabular-nums" style={{ color: 'var(--accent)' }}>
+          <h3 className="section-head">
+            <span className="section-n">
               {canticleN ? `${item.block.n}·${canticleN}` : item.block.n}
             </span>
             {canticleN ? '성서독서와 송가' : item.block.title}

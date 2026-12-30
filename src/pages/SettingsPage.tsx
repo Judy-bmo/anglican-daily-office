@@ -16,8 +16,8 @@ const OFFICE_LABELS: Array<[OfficeId, string]> = [
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="border-b py-6" style={{ borderColor: 'var(--rule)' }}>
-      <h2 className="mb-1 text-[1.02em]">{title}</h2>
+    <section className="card mb-4 p-5">
+      <h2 className="mb-1 text-[1.05em] font-semibold">{title}</h2>
       {hint && <p className="mb-3 text-sm" style={{ color: 'var(--ink-muted)' }}>{hint}</p>}
       {children}
     </section>
@@ -39,7 +39,7 @@ export function SettingsPage({ settings, update }: { settings: Settings; update:
 
   return (
     <div>
-      <h1 className="mb-6 text-[1.5em] font-semibold">설정</h1>
+      <h1 className="mb-6 text-[1.8em] font-bold">설정</h1>
 
       <Row title="화면 밝기" hint="절기색은 밝은 화면과 어두운 화면에 맞춰 따로 조정됩니다.">
         <div className="grid gap-2">
@@ -100,7 +100,7 @@ export function SettingsPage({ settings, update }: { settings: Settings; update:
               <input
                 type="time"
                 className="tap rounded-lg border px-3 py-2"
-                style={{ borderColor: 'var(--rule)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
+                style={{ borderColor: 'var(--control)', background: 'var(--paper-raised)', color: 'var(--ink)' }}
                 value={settings.reminders[id] ?? ''}
                 onChange={(e) => update({ reminders: { ...settings.reminders, [id]: e.target.value } })}
               />
@@ -130,7 +130,7 @@ export function SettingsPage({ settings, update }: { settings: Settings; update:
         {warming && <p className="mt-2 text-sm" style={{ color: 'var(--ink-muted)' }}>{warming}</p>}
       </Row>
 
-      <section className="py-6 text-sm" style={{ color: 'var(--ink-muted)' }}>
+      <section className="px-1 py-4 text-sm" style={{ color: 'var(--ink-muted)' }}>
         <h2 className="mb-2 text-[1.02em]" style={{ color: 'var(--ink)' }}>출처와 저작권</h2>
         <p className="mb-2">
           예식문·시편·성서정과·축일은 「대한성공회 기도서」에서, 성서 본문은 「공동번역성서

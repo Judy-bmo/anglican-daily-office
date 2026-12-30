@@ -80,11 +80,11 @@ export function InstallPrompt() {
       onClick={close}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl p-6 pb-8"
+        className="w-full max-w-md rounded-t-3xl p-6 pb-8"
         style={{ background: 'var(--paper-raised)', color: 'var(--ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="install-title" className="text-[1.15em] font-semibold">
+        <h2 id="install-title" className="title text-[1.25em] font-bold">
           홈 화면에 담아 두세요
         </h2>
         <p className="mt-2 text-sm" style={{ color: 'var(--ink-muted)' }}>
