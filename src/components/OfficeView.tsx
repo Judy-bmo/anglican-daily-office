@@ -5,6 +5,7 @@ import type { AppData } from '../lib/useApp'
 import type { Canticle, CanticleRule, OfficeBlock, OfficeDoc } from '../lib/types'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
 import { resolveCollect } from '../lib/collects'
+import { OfficeBlockView } from './OfficeBlockView'
 import { PsalmBlock } from './PsalmBlock'
 import { ReadingBlock } from './ReadingBlock'
 import { speechText } from '../lib/tts'
@@ -206,60 +207,9 @@ export function OfficeView({
   const plan = useMemo(() => buildPlan(doc.blocks), [doc.blocks])
   const isEvening = doc.office === 'evening'
 
-  const renderBlock = (b: OfficeBlock, key: string) => {
-    const id = `blk-${key}`
-    const speaking = speakingId === id
-    switch (b.type) {
-      case 'title':
-        return null
-      case 'rubric':
-        return (
-          <p key={key} id={id} className="my-4 text-[0.9em] italic" style={{ color: 'var(--accent)' }}>
-            {b.text}
-          </p>
-        )
-      case 'section':
-        return (
-          <h3 key={key} id={id} className="mt-10 mb-3 flex items-baseline gap-2 border-b pb-1 text-[1.05em] font-semibold"
-              style={{ borderColor: 'var(--rule)' }}>
-            <span className="tabular-nums" style={{ color: 'var(--accent)' }}>{b.n}</span>
-            {b.title}
-          </h3>
-        )
-      case 'heading':
-        return <p key={key} id={id} className="my-2 text-[0.9em]" style={{ color: 'var(--ink-muted)' }}>{b.text}</p>
-      case 'versicle':
-      case 'response':
-        return (
-          <p key={key} id={id} className={`prayer-text versicle-pair my-1.5 flex gap-2.5 ${speaking ? 'speaking' : ''}`}>
-            <span aria-hidden className="shrink-0" style={{ color: 'var(--accent)' }}>{b.marker}</span>
-            <span className={b.type === 'response' ? 'font-medium' : undefined}>{b.text}</span>
-          </p>
-        )
-      case 'verse':
-        return (
-          <p key={key} id={id} className={`prayer-text my-1 flex gap-3 ${speaking ? 'speaking' : ''}`}>
-            <span className="shrink-0 pt-1 text-xs tabular-nums" style={{ color: 'var(--ink-faint)', minWidth: '1.9rem', textAlign: 'right' }}>
-              {b.n}
-            </span>
-            <span>{b.text}</span>
-          </p>
-        )
-      default: {
-        // 송가는 행마다 줄이 바뀌므로, 짧은 행이면 간격을 좁혀 한 덩어리로 읽히게 한다
-        const short = (b.text ?? '').length < 40
-        return (
-          <p
-            key={key}
-            id={id}
-            className={`prayer-text ${short ? 'verse-line my-0.5' : 'my-2'} ${speaking ? 'speaking' : ''}`}
-          >
-            {b.text}
-          </p>
-        )
-      }
-    }
-  }
+  const renderBlock = (b: OfficeBlock, key: string) => (
+    <OfficeBlockView key={key} block={b} id={`blk-${key}`} speaking={speakingId === `blk-${key}`} />
+  )
 
   const psalmSection = () => {
     if (!lectionary) return <p style={{ color: 'var(--ink-faint)' }}>오늘의 시편을 찾지 못했습니다.</p>

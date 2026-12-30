@@ -141,3 +141,28 @@ export interface CollectDay {
   /** 가·나·다해, 주간, 전부(주기 구분이 없는 날) */
   cycles: Array<{ cycle: string; texts: string[] }>
 }
+
+/** 특정문 한 갈래에 실린 기도문 하나. label은 「영적 전투」처럼 책이 붙인 이름 */
+export interface ProperItem {
+  label: string | null
+  text: string
+}
+
+/** 절기·축일에 따라 바꾸어 쓰는 성찬례 특정문 (기도서 269~306쪽) */
+export interface EucharistProper {
+  name: string
+  group: string
+  prefaces: { page: number; items: ProperItem[] }
+  postCommunions: { page: number; items: ProperItem[] }
+}
+
+/** 감사성찬례 1형식 — 성찬기도부터 영성체 후 기도까지 (기도서 247~260쪽) */
+export interface EucharistDoc {
+  title: string
+  pages: [number, number]
+  /** 「15. 성찬기도」 표제 */
+  heading: OfficeBlock
+  prayers: Array<{ n: number; title: string; page: number; blocks: OfficeBlock[] }>
+  sections: Array<{ n: number; blocks: OfficeBlock[] }>
+  propers: EucharistProper[]
+}

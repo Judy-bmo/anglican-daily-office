@@ -4,12 +4,13 @@ import { useAppData, useDay, useRecords, useSeasonColor, useSettings } from './l
 import { InstallPrompt } from './components/InstallPrompt'
 import { TodayPage } from './pages/TodayPage'
 import { OfficePage } from './pages/OfficePage'
+import { EucharistPage } from './pages/EucharistPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { FavoritesPage } from './pages/FavoritesPage'
 import { SettingsPage } from './pages/SettingsPage'
 import type { OfficeId } from './lib/types'
 
-type View = 'today' | 'office' | 'calendar' | 'favorites' | 'settings'
+type View = 'today' | 'office' | 'eucharist' | 'calendar' | 'favorites' | 'settings'
 
 const NAV: Array<{ id: View; label: string; icon: string }> = [
   { id: 'today', label: '오늘', icon: '◉' },
@@ -84,6 +85,7 @@ export default function App() {
             completed={todays} streak={streak} threshold={settings.streakThreshold}
             isToday={date === today}
             onOpen={(o) => { setOffice(o); setView('office') }}
+            onOpenEucharist={() => setView('eucharist')}
             onShiftDay={shiftDay}
           />
         )}
@@ -93,6 +95,12 @@ export default function App() {
             showBibleText={settings.showBibleText} speechRate={settings.speechRate}
             completed={todays.has(office)}
             onToggleComplete={() => toggle(office)}
+            onBack={() => setView('today')}
+          />
+        )}
+        {view === 'eucharist' && (
+          <EucharistPage
+            key={date} day={day} feasts={feasts} speechRate={settings.speechRate}
             onBack={() => setView('today')}
           />
         )}
@@ -110,7 +118,7 @@ export default function App() {
       >
         <ul className="mx-auto flex max-w-2xl">
           {NAV.map((n) => {
-            const active = view === n.id || (n.id === 'today' && view === 'office')
+            const active = view === n.id || (n.id === 'today' && (view === 'office' || view === 'eucharist'))
             return (
               <li key={n.id} className="flex-1">
                 <button
