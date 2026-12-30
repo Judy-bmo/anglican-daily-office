@@ -19,10 +19,11 @@ interface Props {
   threshold: number
   onOpen: (office: OfficeId) => void
   onShiftDay: (delta: number) => void
+  onGuide: () => void
   isToday: boolean
 }
 
-export function TodayPage({ day, feasts, lectionary, completed, streak, threshold, onOpen, onShiftDay, isToday }: Props) {
+export function TodayPage({ day, feasts, lectionary, completed, streak, threshold, onOpen, onShiftDay, onGuide, isToday }: Props) {
   return (
     <div>
       <nav className="no-print mb-5 flex items-center justify-between text-sm">
@@ -65,6 +66,10 @@ export function TodayPage({ day, feasts, lectionary, completed, streak, threshol
           )
         })}
       </ul>
+
+      <button className="no-print tap mt-3 px-2 text-sm" style={{ color: 'var(--accent)' }} onClick={onGuide}>
+        성무일과 지침 →
+      </button>
 
       {lectionary && (
         <section className="mt-9 rounded-2xl border p-5" style={{ borderColor: 'var(--rule)' }}>

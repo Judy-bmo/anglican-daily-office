@@ -126,6 +126,23 @@ export interface CanticleRule {
   canticles: string[]
 }
 
+/** 축일 본기도 (기도서 85~100쪽) */
+export interface FeastCollect {
+  month: number
+  day: number
+  name: string
+  page: number
+  rubric: string | null
+  text: string
+}
+
+/** 성인 공통 본기도 (기도서 101~102쪽). 「( )」에는 성인의 이름을 넣는다 */
+export interface CommonCollect {
+  name: string
+  page: number
+  text: string
+}
+
 /** 교회력에 따른 오늘의 본기도 (기도서 41~84쪽 「주일 본기도」) */
 export interface CollectDay {
   /** 대림절기 · 성탄절기 · 사순절기 · 부활절기 · 연중시기 */

@@ -59,7 +59,7 @@ function renderVerses(text: string) {
   })
 }
 
-const TYPE_LABEL = { psalm: '시편', reading: '독서', prayer: '기도문' } as const
+const TYPE_LABEL = { psalm: '시편', reading: '독서', canticle: '송가', prayer: '기도문' } as const
 
 export function FavoritesPage({ color }: { color: LiturgicalColor }) {
   const [items, setItems] = useState<Favorite[]>([])
@@ -70,7 +70,7 @@ export function FavoritesPage({ color }: { color: LiturgicalColor }) {
       <div>
         <h1 className="mb-3 text-[1.5em] font-semibold">즐겨찾기</h1>
         <p style={{ color: 'var(--ink-muted)' }}>
-          기도 중 시편이나 독서 구절을 눌러 담아 두면 여기 모입니다.
+          기도 중 시편이나 독서, 송가를 눌러 담아 두면 여기 모입니다.
         </p>
       </div>
     )

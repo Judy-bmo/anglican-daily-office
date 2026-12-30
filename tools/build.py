@@ -16,6 +16,7 @@ STEPS = [
     ("시편 (526~764쪽)", "parse_psalter.py"),
     ("성무일과 송가 (개정판 본문)", "parse_canticles.py"),
     ("주일 본기도 (41~84쪽)", "parse_collects.py"),
+    ("축일 본기도 (85~102쪽)", "parse_feast_collects.py"),
     ("월별 축일 (32~38쪽)", "parse_feasts.py"),
 ]
 

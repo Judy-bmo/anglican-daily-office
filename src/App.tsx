@@ -6,10 +6,11 @@ import { TodayPage } from './pages/TodayPage'
 import { OfficePage } from './pages/OfficePage'
 import { CalendarPage } from './pages/CalendarPage'
 import { FavoritesPage } from './pages/FavoritesPage'
+import { GuidePage } from './pages/GuidePage'
 import { SettingsPage } from './pages/SettingsPage'
 import type { OfficeId } from './lib/types'
 
-type View = 'today' | 'office' | 'calendar' | 'favorites' | 'settings'
+type View = 'today' | 'office' | 'guide' | 'calendar' | 'favorites' | 'settings'
 
 const NAV: Array<{ id: View; label: string; icon: string }> = [
   { id: 'today', label: '오늘', icon: '◉' },
@@ -85,6 +86,7 @@ export default function App() {
             isToday={date === today}
             onOpen={(o) => { setOffice(o); setView('office') }}
             onShiftDay={shiftDay}
+            onGuide={() => { setView('guide'); window.scrollTo(0, 0) }}
           />
         )}
         {view === 'office' && doc && (
@@ -96,6 +98,7 @@ export default function App() {
             onBack={() => setView('today')}
           />
         )}
+        {view === 'guide' && <GuidePage onBack={() => setView('today')} />}
         {view === 'calendar' && (
           <CalendarPage date={date} data={data} onPick={(d) => { setDate(d); setView('today') }} />
         )}
@@ -110,7 +113,7 @@ export default function App() {
       >
         <ul className="mx-auto flex max-w-2xl">
           {NAV.map((n) => {
-            const active = view === n.id || (n.id === 'today' && view === 'office')
+            const active = view === n.id || (n.id === 'today' && (view === 'office' || view === 'guide'))
             return (
               <li key={n.id} className="flex-1">
                 <button

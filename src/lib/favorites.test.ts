@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { tidyFavoriteText } from '../pages/FavoritesPage'
+import { chantName, chantText } from '../components/OfficeView'
 
 /**
  * 독서는 이어지는 산문이라 한 문단으로 보여 준다. 한때 공동번역의 운문 행갈이를,
@@ -38,3 +39,15 @@ describe('담아 둔 글 손질', () => {
   })
 })
 
+
+describe('송가 담기', () => {
+  it('이름에서 라틴어를 떼고 절 번호와 송영을 함께 담는다', () => {
+    expect(chantName('부활송가(Pascha nostrum)')).toBe('부활송가')
+    expect(chantName('시편 119:105-112')).toBe('시편 119:105-112')
+    const text = chantText([
+      { n: '1', text: '주여, 이제는 말씀하신대로' }, { marker: '◎', text: '영광이 성부와 성자와 성령께' },
+    ])
+    expect(text).toBe('1 주여, 이제는 말씀하신대로\n◎ 영광이 성부와 성자와 성령께')
+    expect(tidyFavoriteText(text, 'canticle', '시므온송가')).toBe(text)
+  })
+})
