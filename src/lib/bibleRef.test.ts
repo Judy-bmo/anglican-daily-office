@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { readFileSync, existsSync } from 'node:fs'
-import { parseReference, verseLabels } from './bibleRef'
+import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { fetchPassage, parseReference, verseLabels } from './bibleRef'
 import type { BibleBook, LectionaryDay } from './types'
 
 const books: BibleBook[] = JSON.parse(readFileSync('public/data/bible-books.json', 'utf8'))
@@ -20,11 +20,12 @@ function allRefs(): string[] {
   for (const d of days) {
     for (const set of Object.values(d.readings)) {
       for (const [k, v] of Object.entries(set)) {
-        if (k === 'extra') { out.push(...(v as string[])); continue }
+        if (k === 'extra' || k === 'alternates') { out.push(...(v as string[])); continue }
         if (typeof v === 'string') out.push(v)
       }
     }
     for (const o of Object.values(d.offices ?? {})) out.push(...o.readings)
+    out.push(...(d.alternates ?? []))
   }
   return out
 }
@@ -108,5 +109,38 @@ describe('절 번호 표시', () => {
   it('장을 넘나들어도 바뀔 때마다 다시 적는다', () => {
     expect(verseLabels([v(1, 1), v(1, 2), v(2, 1), v(2, 2), v(3, 1)]))
       .toEqual(['1:1', '2', '2:1', '2', '3:1'])
+  })
+})
+
+describe('성서 본문 가져오기', () => {
+  beforeAll(() => {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const path = 'public/data/' + String(url).split('/data/')[1]
+      return { ok: existsSync(path), json: async () => JSON.parse(readFileSync(path, 'utf8')) }
+    })
+  })
+  afterAll(() => vi.unstubAllGlobals())
+  const labels = async (raw: string) => verseLabels((await fetchPassage(raw)).verses)
+
+  it('다른 장에서 옮겨 온 절은 그 자리를 이어 읽을 때만 함께 읽는다', async () => {
+    expect((await labels('이사 40:1-11')).at(-1)).toBe('11')
+    expect(await labels('이사 40:18-21')).toEqual(['40:18', '19', '41:6', '7', '40:20', '21'])
+    expect((await labels('이사 40:12-19')).at(-1)).toBe('19')
+  })
+
+  it('절이 합쳐지거나 밀려 앞머리가 빠지던 독서가 제대로 시작한다', async () => {
+    expect((await fetchPassage('루가 1:68-79')).verses[0].text).toMatch(/^“찬미하여라, 이스라엘의 주 하느님을!/)
+    expect(await labels('민수 23:19-20')).toEqual(['23:19', '20'])
+  })
+
+  it('본문에 웹 자료의 자국이 남아 있지 않다', () => {
+    const stray: string[] = []
+    for (const f of readdirSync('public/data/bible')) {
+      const d = JSON.parse(readFileSync(`public/data/bible/${f}`, 'utf8'))
+      for (const v of d.verses ?? []) {
+        if (v.segments.some((s: { text: string }) => /[A-Za-z<>]/.test(s.text))) stray.push(`${f}:${v.number}`)
+      }
+    }
+    expect(stray).toEqual([])
   })
 })

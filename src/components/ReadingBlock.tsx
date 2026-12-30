@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { fetchPassage, verseLabels, type Passage } from '../lib/bibleRef'
-import { correctReference } from '../lib/errata'
 import type { LiturgicalColor } from '../lib/churchCalendar'
 import { Selectable } from './Selectable'
 
@@ -19,7 +18,6 @@ export function ReadingBlock({ reference, slot, color, showText, alternates = []
   const [passage, setPassage] = useState<Passage | null>(null)
   const [loading, setLoading] = useState(false)
   const [showAlt, setShowAlt] = useState(false)
-  const erratum = correctReference(reference)
 
   useEffect(() => {
     if (!showText) return
@@ -41,12 +39,6 @@ export function ReadingBlock({ reference, slot, color, showText, alternates = []
         {slot && <span className="text-xs" style={{ color: 'var(--ink-faint)' }}>{slot}</span>}
         <span className="text-[0.95em]" style={{ color: 'var(--accent)' }}>{reference}</span>
       </h4>
-
-      {erratum && (
-        <p className="mb-2 text-xs" style={{ color: 'var(--ink-faint)' }}>
-          기도서 {erratum.page}쪽 원문은 「{erratum.printed}」이지만 {erratum.reason} 여기서는 「{erratum.corrected}」 본문을 보여 줍니다.
-        </p>
-      )}
 
       {showText && (
         <div className="reading-block rounded-r px-4 py-3">

@@ -13,7 +13,7 @@ import type { LectionaryDay, ReadingSet, ReadingYear } from './types'
 export interface PsalmSpec {
   /** 시편 번호 */
   number: number
-  /** '105-112'처럼 절 범위가 지정된 경우 */
+  /** '105-112'처럼 절 범위가 지정된 경우. '1-5(6-20)21-31'의 괄호 안은 생략할 수 있다 */
   verses?: string
   /** 대괄호로 묶여 생략 가능한 시편 */
   optional?: boolean
@@ -21,13 +21,13 @@ export interface PsalmSpec {
   alternative?: boolean
 }
 
-/** '50[59, 60]', '119:105-112', '113, 114, 또는 118' 등을 해석한다. */
+/** '[59, 60] 또는 33', '119:105-112', '109:1-5(6-20)21-31' 등을 해석한다. */
 export function parsePsalmSpec(raw?: string | null): PsalmSpec[] {
   if (!raw) return []
   const out: PsalmSpec[] = []
   let optional = false
   let alternative = false
-  const re = /또는|\[|\]|(\d+)(?::([\d\-,\s–]+?))?(?=\s*(?:,|\[|\]|또는|$))/g
+  const re = /또는|\[|\]|(\d+)(?::([\d\-,\s–()]+?))?(?=\s*(?:,|\[|\]|또는|$))/g
   let m: RegExpExecArray | null
   while ((m = re.exec(raw))) {
     const tok = m[0]
@@ -41,6 +41,21 @@ export function parsePsalmSpec(raw?: string | null): PsalmSpec[] {
     out.push(spec)
   }
   return out
+}
+
+/**
+ * 지정된 절 범위에서 그 절의 자리. '105-112', '1-5(6-20)21-31' 형태를 다룬다.
+ * 괄호 안은 생략할 수 있는 절이다.
+ */
+export function versePlace(n: string | null | undefined, verses?: string): 'in' | 'optional' | 'out' {
+  if (!verses || !n) return 'in'
+  const num = Number(n.split(',')[0])
+  if (!Number.isFinite(num)) return 'in'
+  for (const m of verses.matchAll(/(\()?(\d+)(?:\s*[-–]\s*(\d+))?/g)) {
+    const from = Number(m[2])
+    if (num >= from && num <= Number(m[3] ?? m[2])) return m[1] ? 'optional' : 'in'
+  }
+  return 'out'
 }
 
 /* ─────────────────────────  조회 색인  ───────────────────────── */
@@ -157,7 +172,15 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
     }
   }
 
-  // 2) 날짜 지정 구간 (12/17 ~ 1/12)
+  // 2) 날짜 지정 구간 안에서도 성탄 1·2주일과 주의 세례주일은 표에 제 항목이 있다 (487~500쪽).
+  //    거룩한 이름 예수(1/1)와 공현일(1/6)은 주일보다 앞선다 (28쪽).
+  const ownSunday = day.isSunday && !(month === 1 && (date === 1 || date === 6))
+    && ((day.season === 'christmas' && day.week) || (day.season === 'ordinary' && day.week === 1))
+  if (!found && ownSunday) {
+    found = idx.byKey.get(seasonKeyOf(day)!)
+  }
+
+  // 3) 날짜 지정 구간 (12/17 ~ 1/12)
   if (!found && isDateRuleWindow(month, date)) {
     const fixed: Record<string, string> = { '12-25': '성탄일', '1-1': '거룩한 이름 예수(1월 1일)', '1-6': '공현일' }
     const label = fixed[`${month}-${date}`]
@@ -165,13 +188,13 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
     if (found) matchedBy = label ? 'special' : 'date'
   }
 
-  // 3) 절기·주차·요일
+  // 4) 절기·주차·요일
   if (!found) {
     const k = seasonKeyOf(day)
     if (k) found = idx.byKey.get(k)
   }
 
-  // 4) 승천일 다음 금·토처럼 표가 별도 이름으로 묶어 둔 경우
+  // 5) 승천일 다음 금·토처럼 표가 별도 이름으로 묶어 둔 경우
   if (!found && day.season === 'easter' && day.week === 6 && day.weekday >= 5) {
     found = idx.byLabel.get(`승천일 ${day.weekdayName}`)
     if (found) matchedBy = 'label'
@@ -179,18 +202,21 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
 
   if (!found) return null
 
+  const eve = eveOf(day, idx)
   const year: ReadingYear = found.readings['both'] ? 'both' : (String(day.weekdayCycle) as ReadingYear)
+  const readings = found.readings[year] ?? found.readings['1'] ?? {}
   return {
     day: found,
     matchedBy,
     year,
-    readings: found.readings[year] ?? found.readings['1'] ?? {},
+    readings,
     // 성탄주간 축일처럼 아침/저녁 시편이 따로 지정된 날은 그쪽을 쓴다
     morningPsalms: parsePsalmSpec(found.psalms?.morning ?? found.offices?.morning?.psalms),
+    // 큰 축일 전날 저녁에는 「전일」 정과의 시편을 쓴다
     eveningPsalms: parsePsalmSpec(
-      found.psalms?.evening ?? found.offices?.evening?.psalms ?? found.psalms?.morning),
-    eve: eveOf(day, idx),
+      eve?.psalms?.morning ?? found.psalms?.evening ?? found.offices?.evening?.psalms ?? found.psalms?.morning),
+    eve,
     offices: found.offices,
-    alternates: found.alternates,
+    alternates: eve ? eve.readings.both?.alternates : readings.alternates ?? found.alternates,
   }
 }

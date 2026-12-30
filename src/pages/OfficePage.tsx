@@ -4,7 +4,7 @@ import {
   readingChoices, speechChunks, toggleReadingMask,
 } from '../components/OfficeView'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
-import { collectChoices } from '../lib/collects'
+import { collectChoices, isFeastDay } from '../lib/collects'
 import { TtsBar } from '../components/TtsBar'
 import { formatKoreanDate } from '../components/DayHeader'
 import { officePrintTitle, printWithTitle } from '../lib/print'
@@ -41,13 +41,7 @@ export function OfficePage({
   )
   const [chosen, setChosen] = useState<Record<string, number>>({})
   // 대축일·주요축일에는 송가 배정표의 '대축일, 주의 축일' 항목을 쓴다 (기도서 181쪽)
-  const isFeast = useMemo(() => {
-    const [, mm, dd] = day.date.split('-').map(Number)
-    return data.feasts.some((f) =>
-      f.month === mm
-      && (f.day === dd || (f.dayEnd !== undefined && dd >= f.day && dd <= f.dayEnd))
-      && (f.rank === 'principal' || f.rank === 'major'))
-  }, [data.feasts, day.date])
+  const isFeast = useMemo(() => isFeastDay(data, day), [data, day])
 
   // 인쇄 패널에서도 독서·송가·본기도를 고를 수 있도록, 본문과 같은 값을 쓴다
   const choices = useMemo(
@@ -252,7 +246,7 @@ export function OfficePage({
       </div>
 
       <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>
-        「대한성공회 기도서」(2004) {doc.pages[0]}–{doc.pages[1]}쪽
+        「대한성공회 기도서」 {doc.pages[0]}–{doc.pages[1]}쪽
       </p>
     </div>
   )

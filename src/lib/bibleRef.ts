@@ -5,7 +5,7 @@
  *          '이사 42:(1-9)10-17', '1고린 10:14-17, 11:27-32', '시편 23'
  */
 import { loadBibleBooks, loadChapter } from './data'
-import { correctReference, shiftNumbering } from './errata'
+import { shiftNumbering } from './errata'
 import type { BibleBook, BibleVerse } from './types'
 
 /** 기도서 약어가 성서 웹 데이터의 약어와 다른 경우 */
@@ -57,7 +57,7 @@ function tidy(raw: string): string {
 }
 
 export function parseReference(raw: string, index: Map<string, BibleBook>): BibleRef {
-  const text = tidy(correctReference(raw)?.corrected ?? raw)
+  const text = tidy(raw)
   const m = text.match(/^([1-3]?\s*[가-힣]{2,4})\s*(.*)$/)
   const ref: BibleRef = { raw, bookName: '', bookId: null, ranges: [] }
   if (!m) return ref
@@ -174,10 +174,25 @@ export async function fetchPassage(raw: string): Promise<Passage> {
         const data = await loadChapter(ref.bookId, ch)
         const from = ch === r.startCh ? (r.startV ?? 1) : 1
         const to = ch === r.endCh ? (r.endV ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER
-        for (const v of data.verses) {
-          if (v.number < from || v.number > to) continue
+        // 다니엘 3장은 「세 젊은이의 노래」(24~90절) 뒤에 다시 24~33절이 온다.
+        // 정과가 가리키는 것은 뒤의 이야기이므로 끼어든 노래는 건너뛴다.
+        const resumed = ref.bookId === 'dan' && ch === 3
+          ? data.verses.findIndex((v, i) => i > 0 && v.number < data.verses[i - 1].number) : -1
+        const inSong = (i: number) => resumed > 0 && i < resumed && data.verses[i].number >= 24
+        // 공동번역은 이사 41:6-7을 40장 19절 뒤로 옮겨 싣는 식으로 다른 장의 절을
+        // 끼워 넣기도 한다. 그런 절은 앞뒤 절을 모두 읽을 때만 함께 읽는다.
+        const inRange = (i: number) => data.verses[i].number >= from && data.verses[i].number <= to
+        const isMoved = (i: number) => (data.verses[i].chapter_ref ?? ch) !== ch
+        const movedInRange = (i: number) => {
+          let a = i, b = i
+          while (a >= 0 && isMoved(a)) a--
+          while (b < data.verses.length && isMoved(b)) b++
+          return (a < 0 || inRange(a)) && (b === data.verses.length || inRange(b))
+        }
+        for (const [i, v] of data.verses.entries()) {
+          if (inSong(i) || !(isMoved(i) ? movedInRange(i) : inRange(i))) continue
           verses.push({
-            chapter: ch,
+            chapter: v.chapter_ref ?? ch,
             number: v.number,
             text: verseText(v, keepLines),
             paragraphBreak: v.segments.some((s) => s.paragraph_break),

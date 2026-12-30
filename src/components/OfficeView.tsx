@@ -25,7 +25,7 @@ interface OptionItem {
 const WHEN_RANGE = /([가-힣0-9 ]+?)\s*(?:에서|부터)\s*([가-힣0-9 ]+?)\s*까지/
 
 /** 선택지 끝에 붙은 성서 인용 — '…마십시오.(예레 14:9, 22)' */
-const OPTION_REF = /\(([1-3]?[가-힣]{2,4}\s*\d+[:\d\-,\s]*)\)\s*$/
+const OPTION_REF = /\(([1-3]?[가-힣]{2,4}\s*\d+[:\d\-,\s상하]*)\)\s*$/
 
 /**
  * 선택지의 표제가 '이름표'인가 '본문'인가.
@@ -163,6 +163,10 @@ interface Props {
 
 const SLOT_NAMES: Record<string, string> = { ot: '구약', epistle: '서신', gospel: '복음' }
 
+/** 성토요일처럼 셋째 자리에 복음이 아니라 서신이 온 날은 서신으로 적는다 */
+const slotName = (slot: string, reference: string) =>
+  slot === 'gospel' && !/^(마태|마르|루가|요한)/.test(reference) ? SLOT_NAMES.epistle : SLOT_NAMES[slot]
+
 /** 인쇄·낭독에서 고를 수 있는 그날의 독서 */
 export interface ReadingChoice {
   key: string
@@ -200,6 +204,13 @@ export function readingChoices(
   lectionary: OfficeLectionary | null, isEvening: boolean,
 ): ReadingChoice[] {
   if (!lectionary) return []
+  // 큰 축일 전날 저녁기도에는 「전일」 정과의 독서를 읽는다
+  if (isEvening && lectionary.eve) {
+    const set = Object.values(lectionary.eve.readings)[0]
+    return (['ot', 'epistle', 'gospel'] as const)
+      .filter((slot) => set?.[slot])
+      .map((slot) => ({ key: `eve-${slot}`, slot: slotName(slot, set[slot]!), reference: set[slot]! }))
+  }
   const own = lectionary.offices?.[isEvening ? 'evening' : 'morning']
   if (own) {
     return own.readings.map((reference, i) => ({
@@ -208,7 +219,7 @@ export function readingChoices(
   }
   return (['ot', 'epistle', 'gospel'] as const)
     .filter((slot) => lectionary.readings[slot])
-    .map((slot) => ({ key: slot, slot: SLOT_NAMES[slot], reference: lectionary.readings[slot]! }))
+    .map((slot) => ({ key: slot, slot: slotName(slot, lectionary.readings[slot]!), reference: lectionary.readings[slot]! }))
 }
 
 export function OfficeView({
@@ -280,7 +291,8 @@ export function OfficeView({
     return (
       <>
         <p className="mb-4 text-sm" style={{ color: 'var(--ink-muted)' }}>
-          {lectionary.day.label} · {isEvening ? '저녁기도' : '아침기도'} 시편
+          {(isEvening && lectionary.eve ? lectionary.eve : lectionary.day).label}
+          {' · '}{isEvening ? '저녁기도' : '아침기도'} 시편
         </p>
         {specs.map((s, i) => (
           <PsalmBlock key={`${s.number}-${i}`} spec={s} psalm={data.psalter.get(s.number)} color={day.color} />
@@ -392,9 +404,8 @@ export function OfficeView({
     return (
       <>
         <p className="mb-4 text-sm" style={{ color: 'var(--ink-muted)' }}>
-          {lectionary.day.label}
-          {lectionary.year !== 'both' && ` · ${lectionary.year}해`}
-          {eve && ` · 저녁은 「${eve.label}」 정과를 씁니다`}
+          {eve ? eve.label : lectionary.day.label}
+          {!eve && lectionary.year !== 'both' && ` · ${lectionary.year}해`}
         </p>
         <div className="no-print mb-5">
           <span className="mb-2 block text-sm" style={{ color: 'var(--ink-muted)' }}>
@@ -420,19 +431,6 @@ export function OfficeView({
         {picked.length
           ? picked.map(slotNode)
           : <p style={{ color: 'var(--ink-faint)' }}>고른 독서가 없습니다.</p>}
-        {eve && (
-          <div className="mt-6 border-t pt-4" style={{ borderColor: 'var(--rule)' }}>
-            <p className="mb-3 text-sm" style={{ color: 'var(--accent)' }}>{eve.label}</p>
-            {Object.values(eve.readings).flatMap((set) =>
-              (['ot', 'epistle', 'gospel'] as const).map((slot) =>
-                set[slot] ? (
-                  <ReadingBlock key={`eve-${slot}`} reference={set[slot]!} slot={SLOT_NAMES[slot]}
-                                color={day.color} showText={showBibleText} />
-                ) : null,
-              ),
-            )}
-          </div>
-        )}
       </>
     )
   }

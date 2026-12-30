@@ -8,8 +8,8 @@ const collects: CollectDay[] =
   JSON.parse(readFileSync('public/data/collects.json', 'utf8')).collects
 
 describe('오늘의 본기도 (기도서 41~84쪽)', () => {
-  it('예순네 날치가 실려 있고 기도문이 비어 있지 않다', () => {
-    expect(collects).toHaveLength(64)
+  it('예순여섯 날치가 실려 있고 기도문이 비어 있지 않다', () => {
+    expect(collects).toHaveLength(66)
     for (const c of collects) {
       expect(c.cycles.length, c.name).toBeGreaterThan(0)
       for (const cy of c.cycles) {
@@ -19,19 +19,12 @@ describe('오늘의 본기도 (기도서 41~84쪽)', () => {
     }
   })
 
-  /**
-   * 기도서 41~84쪽에는 맺음말이 인쇄되어 있지 않아 기도문이 맺어지지 않는다.
-   * 문구를 서울교구 「성공회사목예식서」에서 가져오면서 맺음말이 붙었다
-   * (tools/source/collects.txt). 예식서에 없는 넷은 책 본문 그대로다.
-   */
-  it('기도문이 맺음말로 끝난다', () => {
+  it('기도문이 모두 맺음말로 끝난다', () => {
     const 열린것 = collects
       .flatMap((c) => c.cycles.flatMap((cy) => cy.texts.map((t) => [c.name, t] as const)))
-      .filter(([, t]) => !t.endsWith('아멘'))
+      .filter(([, t]) => !/(이름으로 기도하나이다|다스리시나이다)\. 아멘$/.test(t))
       .map(([name]) => name)
-    expect(열린것).toHaveLength(4)
-    expect(new Set(열린것)).toEqual(new Set(
-      ['그리스도의 성체일 Corpus Christi', '부활밤', '부활 7주일 / 승천 후 주일', '연중 10주일']))
+    expect(열린것).toEqual([])
   })
 
   it('주일에는 그해 주기의 기도를 드린다', () => {
@@ -62,7 +55,12 @@ describe('오늘의 본기도 (기도서 41~84쪽)', () => {
       ['2026-04-03', '성금요일 / 주의 수난일'],
       ['2026-04-04', '성토요일'],
       ['2026-01-06', '공현일 1월 6일'],
-      ['2026-12-25', '성탄 밤'],
+      ['2026-12-25', '성탄 낮'],
+      ['2026-12-26', '성탄 낮'],            // 성탄 1주일 전까지는 성탄일 본기도
+      ['2026-12-28', '성탄 1주일'],
+      ['2027-01-08', '공현일 1월 6일'],     // 「연중 1주일 전까지 사용한다」 (46쪽)
+      ['2026-05-15', '예수 승천일'],        // 「승천일 후 주일 전까지」 (56쪽)
+      ['2026-05-16', '예수 승천일'],
     ]
     for (const [iso, expected] of cases) {
       const hit = resolveCollect(collects, describeDay(iso))

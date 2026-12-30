@@ -1,3 +1,6 @@
+# 이 파일은 PDF에서 뽑은 시편의 중간 손질이다. 앱에 실리는 최종 문구는 그 뒤에
+# tools/sync_psalter.py가 viamedia.anglican.kr에 맞춘 것이다.
+#
 # 시편의 문구 — 서울교구 선교교육국 「성공회사목예식서」
 # (https://book-of-prayer.imweb.me/) 본문.
 #

@@ -66,7 +66,8 @@ NAME_FIXES = {
         "베네딕트(몬테 카씨노의 수도원장, 서방 수도원의 교부, 550년경)",
 }
 
-# 이름의 문구는 서울교구 「성공회사목예식서」(book-of-prayer.imweb.me)를 따른다.
+# 앱에 실리는 최종 이름과 날짜는 sync_feasts.py가 viamedia.anglican.kr에 맞춘다.
+# 아래는 그 전 단계다. 이름의 문구는 서울교구 「성공회사목예식서」(book-of-prayer.imweb.me)를 따른다.
 # 그쪽이 「증거자」「시인」「탄생」처럼 책에 있는 말을 덜어낸 자리는 책을 따랐고,
 # 문구나 표기가 다른 자리만 옮겼다.
 WORDING = {
@@ -87,10 +88,12 @@ WORDING = {
         "프란시스 사베리오(선교사, 동양의 수호성인, 1552년)",
 }
 
-# 기도서 29쪽: 사도·복음사가 축일 등은 본문에서 주요축일로 규정한다.
+# 고딕으로 찍힌 주요축일. 이름만 보고는 가릴 수 없다 — 디모테오와 디도(「사도 바울로의
+# 동역자」)와 「라틴 문 앞의 성 요한 사도」는 바탕체(축일)이고, 성십자가 · 한국인 순교자 ·
+# 설립 기념일 · 예루살렘의 성 야고보는 고딕(주요축일)이다. 32~38쪽 판면을 보고 적었다.
 MAJOR_BY_TEXT = re.compile(
-    r"사도|복음사가|죄없는 어린이|성\s*요셉|막달라 마리아|성\s*스테파노|성십자가|"
-    r"한인\s*순교자|성\s*니콜라|추수감사|설\s*명절|추석\s*명절")
+    r"^사도|복음사가|죄없는 어린이|성\s*요셉|막달라 마리아|성\s*스테파노|성\s*십자가의 날|"
+    r"한국인 순교자|성\s*니콜라|성모 방문|예루살렘의 성 야고보|대한성공회 설립 기념일")
 
 
 def rank_of(row):
@@ -149,7 +152,8 @@ def main():
                         feasts.append({"month": prev["month"], "day": prev["day"],
                                        "name": WORDING.get(NAME_FIXES.get(t, t),
                                                           NAME_FIXES.get(t, t)),
-                                       "rank": rank_of(row), "page": pno})
+                                       "rank": ("major" if MAJOR_BY_TEXT.search(t) else rank_of(row)),
+                                       "page": pno})
                     continue
                 notes.append({"month": month, "text": t})
 

@@ -17,7 +17,7 @@ const text = ['public/data/offices.json', 'public/data/psalter.json',
 
 // 바로잡은 43곳 가운데 사람이 눈으로 확인한 것들
 const 갈라졌던_곳: Array<[string, string]> = [
-  ['불 리우는', '불리우는'],
+  ['불 리는', '불리는'],
   ['아 니하리라', '아니하리라'],
   ['하 느님이시다', '하느님이시다'],
   ['세 우셨습니다', '세우셨습니다'],

@@ -25,6 +25,8 @@ export interface ReadingSet {
   epistle?: string
   gospel?: string
   extra?: string[]
+  /** '또는'으로 함께 적힌 대체 독서 */
+  alternates?: string[]
 }
 
 export interface OfficeReadings {
@@ -93,6 +95,8 @@ export interface BibleSegment {
 
 export interface BibleVerse {
   number: number
+  /** 다른 장에서 옮겨 온 절이면 원래 장 번호 */
+  chapter_ref?: number
   segments: BibleSegment[]
   notes?: Array<{ id: string; anchor: string; body: string }>
 }
@@ -134,6 +138,8 @@ export interface FeastCollect {
   page: number
   rubric: string | null
   text: string
+  /** 같은 날 다른 축일이 앞선다 (노동자의 날, 광복절) */
+  secondary?: boolean
 }
 
 /** 성인 공통 본기도 (기도서 101~102쪽). 「( )」에는 성인의 이름을 넣는다 */
