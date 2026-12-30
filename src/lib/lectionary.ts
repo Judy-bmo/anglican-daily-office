@@ -6,7 +6,7 @@
  */
 import type { ChurchDay } from './churchCalendar'
 import { addDays, ascensionDay, baptismOfTheLord, isoDate, parseIso, pentecost, trinitySunday } from './churchCalendar'
-import type { LectionaryDay, ReadingSet, ReadingYear } from './types'
+import type { LectionaryDay, OfficeReadings, ReadingSet, ReadingSlot, ReadingYear } from './types'
 
 /* ─────────────────────────  시편 지정 파싱  ───────────────────────── */
 
@@ -101,7 +101,73 @@ export interface OfficeLectionary {
   eve?: LectionaryDay
   /** 아침/저녁 독서가 따로 지정된 날(고난주일·부활주일) */
   offices?: LectionaryDay['offices']
+}
+
+const forYear = (o: OfficeReadings | undefined, year: ReadingYear) =>
+  o?.byYear?.[year] ? { ...o, readings: o.byYear[year]! } : o
+
+/** 인쇄·낭독에서 고를 수 있는 그날의 독서 */
+export interface ReadingChoice {
+  key: string
+  /** 구약 · 서신 · 복음 */
+  slot: string
+  reference: string
+  /** '또는'으로 이 독서를 갈음하는 것 */
   alternates?: string[]
+}
+
+const SLOTS: ReadingSlot[] = ['ot', 'epistle', 'gospel']
+
+/** 독서의 갈래. 전일과 축일의 독서는 자리만으로 알 수 없으므로 책 이름으로 가른다. */
+export function readingKind(reference: string): '구약' | '서신' | '복음' {
+  if (/^(마태|마르|루가|요한)/.test(reference)) return '복음'
+  return /^(사도|로마|[12]고린|갈라|에페|필립|골로|[12]데살|[12]디모|디도|필레|히브|야고|[12]베드|[123]요한|유다|묵시)/
+    .test(reference) ? '서신' : '구약'
+}
+
+/**
+ * 그날 읽을 독서 목록.
+ *
+ * 보통은 구약·서신·복음 셋이고, 고난주일·부활주일처럼 아침/저녁 독서가 따로 지정된
+ * 날은 그 기도의 독서만 쓴다.
+ */
+export function readingChoices(lectionary: OfficeLectionary | null, isEvening: boolean): ReadingChoice[] {
+  if (!lectionary) return []
+  const eve = isEvening ? lectionary.eve : undefined
+  const own = eve ? undefined : lectionary.offices?.[isEvening ? 'evening' : 'morning']
+  if (own) {
+    return own.readings.map((reference, i) => ({
+      key: `own-${i}`, slot: readingKind(reference), reference,
+      alternates: i === own.readings.length - 1 ? own.alternates : undefined,
+    }))
+  }
+  // 큰 축일 전날 저녁기도에는 「전일」 정과의 독서를 읽는다
+  const set: ReadingSet = (eve ? Object.values(eve.readings)[0] : lectionary.readings) ?? {}
+  const at = (slot: ReadingSlot) => (isEvening ? set.evening?.[slot] : undefined) ?? set[slot]
+  return SLOTS.filter(at).map((slot) => ({
+    key: eve ? `eve-${slot}` : slot,
+    slot: readingKind(at(slot)!), reference: at(slot)!, alternates: set.alternates?.[slot],
+  }))
+}
+
+/** 오늘 화면과 달력에 적는 시편 번호. '113, 114 또는 118' */
+export const psalmList = (specs: PsalmSpec[]) =>
+  specs.map((p, i) => (i === 0 ? '' : p.alternative && !specs[i - 1].alternative ? ' 또는 ' : ', ') + p.number).join('')
+
+/** 오늘 화면과 달력에 적는 독서. 아침과 저녁이 통째로 다른 날은 기도별로 적는다. */
+export function readingRows(lectionary: OfficeLectionary | null | undefined): Array<[string, string]> {
+  if (!lectionary) return []
+  const { offices, readings } = lectionary
+  if (offices) {
+    return ([['아침', offices.morning], ['저녁', offices.evening]] as const)
+      .flatMap(([name, o]) => (o ? [[name, o.readings.join(' / ')] as [string, string]] : []))
+  }
+  return SLOTS.flatMap((slot) => {
+    const day = readings[slot]
+    if (!day) return []
+    const evening = readings.evening?.[slot]
+    return [[readingKind(day), evening ? `${day} (저녁 ${evening})` : day] as [string, string]]
+  })
 }
 
 /** 기도서 484쪽: 12월 17일~1월 12일은 요일이 아니라 날짜로 지정된다. */
@@ -216,7 +282,9 @@ export function resolveLectionary(day: ChurchDay, idx: LectionaryIndex): OfficeL
     eveningPsalms: parsePsalmSpec(
       eve?.psalms?.morning ?? found.psalms?.evening ?? found.offices?.evening?.psalms ?? found.psalms?.morning),
     eve,
-    offices: found.offices,
-    alternates: eve ? eve.readings.both?.alternates : readings.alternates ?? found.alternates,
+    offices: found.offices && {
+      morning: forYear(found.offices.morning, year),
+      evening: forYear(found.offices.evening, year),
+    },
   }
 }

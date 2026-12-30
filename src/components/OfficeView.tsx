@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { ChurchDay } from '../lib/churchCalendar'
-import type { OfficeLectionary } from '../lib/lectionary'
+import { readingChoices, type OfficeLectionary, type ReadingChoice } from '../lib/lectionary'
 import type { AppData } from '../lib/useApp'
 import type { Canticle, CanticleRule, OfficeBlock, OfficeDoc } from '../lib/types'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
@@ -172,26 +172,6 @@ interface Props {
   isFeast?: boolean
 }
 
-const SLOT_NAMES: Record<string, string> = { ot: '구약', epistle: '서신', gospel: '복음' }
-
-/** 성토요일처럼 셋째 자리에 복음이 아니라 서신이 온 날은 서신으로 적는다 */
-const slotName = (slot: string, reference: string) =>
-  slot === 'gospel' && !/^(마태|마르|루가|요한)/.test(reference) ? SLOT_NAMES.epistle : SLOT_NAMES[slot]
-
-/** 인쇄·낭독에서 고를 수 있는 그날의 독서 */
-export interface ReadingChoice {
-  key: string
-  /** 구약 · 서신 · 복음, 또는 제1독서 · 제2독서 */
-  slot: string
-  reference: string
-}
-
-/**
- * 그날 읽을 독서 목록.
- *
- * 보통은 구약·서신·복음 셋이고, 고난주일·부활주일처럼 아침/저녁 독서가 따로 지정된
- * 날은 기도서가 적어 둔 제1·제2독서를 그대로 쓴다.
- */
 /** 기도서 「성서독서는 하나 혹은 둘을 할 수 있다」 (147쪽) */
 export const MAX_READINGS = 2
 
@@ -209,28 +189,6 @@ export function toggleReadingMask(mask: number, i: number, count: number): numbe
   for (let k = 0; k < count; k++) if (next & (1 << k)) on.push(k)
   if (on.length > MAX_READINGS) next &= ~(1 << on[0])
   return next
-}
-
-export function readingChoices(
-  lectionary: OfficeLectionary | null, isEvening: boolean,
-): ReadingChoice[] {
-  if (!lectionary) return []
-  // 큰 축일 전날 저녁기도에는 「전일」 정과의 독서를 읽는다
-  if (isEvening && lectionary.eve) {
-    const set = Object.values(lectionary.eve.readings)[0]
-    return (['ot', 'epistle', 'gospel'] as const)
-      .filter((slot) => set?.[slot])
-      .map((slot) => ({ key: `eve-${slot}`, slot: slotName(slot, set[slot]!), reference: set[slot]! }))
-  }
-  const own = lectionary.offices?.[isEvening ? 'evening' : 'morning']
-  if (own) {
-    return own.readings.map((reference, i) => ({
-      key: `own-${i}`, slot: `제${i + 1}독서`, reference,
-    }))
-  }
-  return (['ot', 'epistle', 'gospel'] as const)
-    .filter((slot) => lectionary.readings[slot])
-    .map((slot) => ({ key: slot, slot: slotName(slot, lectionary.readings[slot]!), reference: lectionary.readings[slot]! }))
 }
 
 export function OfficeView({
@@ -390,7 +348,7 @@ export function OfficeView({
       return name ? data.canticles.findIndex((c) => c.name === name) : -1
     }
 
-    const slotNode = ({ c, i }: { c: ReadingChoice; i: number }, n: number) => {
+    const slotNode = ({ c }: { c: ReadingChoice }, n: number) => {
       const ci = cantAt(n)
       const canticle = ci >= 0 ? data.canticles[ci] : undefined
       return (
@@ -400,7 +358,7 @@ export function OfficeView({
             slot={`${n + 1}독서 · ${c.slot}`}
             color={day.color}
             showText={showBibleText}
-            alternates={i === all.length - 1 ? lectionary.alternates : undefined}
+            alternates={c.alternates}
           />
           {outro(`out-${n}`)}
           {chooser(`cant-${n + 1}`, '독서 후 송가', ci, [

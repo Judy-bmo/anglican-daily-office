@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { adventSunday, describeDay, isoDate, addDays } from './churchCalendar'
-import { buildIndex, parsePsalmSpec, resolveLectionary, versePlace } from './lectionary'
+import { buildIndex, parsePsalmSpec, psalmList, readingChoices, resolveLectionary, versePlace } from './lectionary'
 import type { LectionaryDay, Psalm } from './types'
 
 const days: LectionaryDay[] = JSON.parse(readFileSync('public/data/lectionary.json', 'utf8')).days
@@ -144,11 +144,29 @@ describe('성무일과 성서정과 매칭', () => {
     expect([...new Set(bad)]).toEqual([])
   })
 
-  it('대체 독서는 그 해의 것만 보인다', () => {
-    const at = (iso: string) => resolveLectionary(describeDay(iso), index)!.alternates
-    expect(at('2025-12-23')).toEqual(['마태 1:1-17'])          // 2해
-    expect(at('2026-12-23')).toBeUndefined()                   // 1해
-    expect(at('2026-04-03')).toEqual(['요한 19:38-42'])
-    expect(at('2027-03-26')).toEqual(['창세 22:1-14', '요한 19:38-42'])
+  /** '갈래 장절 (또는 …)' 꼴로 적은 그날의 독서 */
+  const read = (iso: string, evening = false) =>
+    readingChoices(resolveLectionary(describeDay(iso), index), evening)
+      .map((c) => `${c.slot} ${c.reference}${c.alternates ? ` (또는 ${c.alternates.join(', ')})` : ''}`)
+
+  it('대체 독서는 갈음하는 독서 곁에, 그 해의 것만 보인다', () => {
+    expect(read('2025-12-23')[2]).toBe('복음 루가 1:67-79 (또는 마태 1:1-17)')   // 2해
+    expect(read('2026-12-23')[2]).toBe('복음 루가 1:57-66')                      // 1해
+    expect(read('2027-12-31')).toEqual(['구약 열왕상 3:5-14', '서신 야고 4:13-17 (또는 야고 5:7-11)', '복음 요한 5:1-15'])
+    expect(read('2026-01-10', true)).toEqual(['구약 이사 61:1-9', '서신 갈라 3:23-29 (또는 갈라 4:4-7)'])
+  })
+
+  it('성주간과 부활주일은 아침과 저녁의 독서가 다르다', () => {
+    expect(read('2027-03-21')).toEqual(['구약 즈가 9:9-12', '서신 1디모 6:12-16'])
+    expect(read('2027-03-21', true)).toEqual(['구약 즈가 12:9-11, 13:1, 7-9', '복음 마태 21:12-17'])
+    expect(read('2026-03-29', true)[1]).toBe('복음 루가 19:41-48')               // 2해
+    expect(read('2027-03-26')).toEqual(
+      ['구약 지혜 1:16-2:1, 12-22 (또는 창세 22:1-14)', '서신 1베드 1:10-20', '복음 요한 13:36-38'])
+    expect(read('2027-03-26', true)[2]).toBe('복음 요한 19:38-42')
+    expect(read('2027-03-27')).toEqual(['구약 욥기 19:21-27상', '서신 히브 4:1-16'])
+    expect(read('2027-03-27', true)).toEqual(['구약 욥기 19:21-27상', '서신 로마 8:1-11'])
+    expect(read('2027-03-28')).toEqual(['구약 출애 12:1-14', '복음 요한 1:1-18'])
+    expect(read('2027-03-28', true)).toEqual(['구약 이사 51:9-11', '복음 루가 24:13-35 (또는 요한 20:19-23)'])
+    expect(psalmList(resolveLectionary(describeDay('2027-03-28'), index)!.eveningPsalms)).toBe('113, 114 또는 118')
   })
 })

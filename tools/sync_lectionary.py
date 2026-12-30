@@ -40,8 +40,8 @@ def bare(s):
 
 
 def same(a, b):
-    """띄어쓰기와 쉼표, 한 장뿐인 책의 「1:」만 다르면 같은 것으로 본다."""
-    f = lambda s: re.sub(r"^(2요한|3요한|필레|유다)1:", r"\1", re.sub(r"[\s,*]", "", s or ""))
+    """띄어쓰기와 쉼표만 다르면 같은 것으로 본다."""
+    f = lambda s: re.sub(r"[\s,]", "", s or "")
     return f(a) == f(b)
 
 
@@ -134,37 +134,45 @@ def main(src):
         if d["psalms"]:
             d["psalms"]["raw"] = "   ✛ ".join(f"시편 {d['psalms'][k]}" for k in ("morning", "evening") if d["psalms"].get(k))
 
+        d.pop("alternates", None)      # 대체 독서는 갈음하는 독서 곁에 둔다
         for office, box in (d.get("offices") or {}).items():
-            rows = [pick(entries[0], s, office) for s in ("first", "second", "gospel")]
-            new = [r[0] for r in rows if r]
-            for i, (a, b) in enumerate(zip(box["readings"], new)):
-                if not same(a, b):
-                    log.append(f"{d['label']} {office}: {a} → {b}")
-                    box["readings"][i] = b
+            def rows(e):
+                return [r for r in (pick(e, s, office) for s in ("first", "second", "gospel")) if r]
+            firsts = [[r[0] for r in rows(e)] for e in entries]
+            if firsts[0] != box["readings"]:
+                log.append(f"{d['label']} {office}: {box['readings']} → {firsts[0]}")
+                box["readings"] = firsts[0]
+            if any(f != firsts[0] for f in firsts):
+                box["byYear"] = {str(e["cycle"]): f for e, f in zip(entries, firsts)}
+            spare = rows(entries[0])[-1][1:]
+            if spare:
+                box["alternates"] = spare
         if d.get("offices"):
             continue
 
         for cycle, box in d["readings"].items():
             e = next((x for x in entries if x["cycle"] in (None, int(cycle) if cycle != "both" else None)), entries[0])
-            spare = []
+            alternates, evening = {}, {}
             for slot, k in (("first", "ot"), ("second", "epistle"), ("gospel", "gospel")):
-                row = pick(e, slot, "day", "morning") + pick(e, slot, "evening")
+                row, late = pick(e, slot, "day", "morning"), pick(e, slot, "evening")
+                if row and late:               # 성금요일의 복음, 성토요일의 서신
+                    evening[k] = late[0]
+                row = row or late
                 if not row:
+                    if k == "gospel" and box.pop(k, None):   # 성토요일에는 복음이 없다
+                        log.append(f"{d['label']} {cycle}해 {k}: 비움")
                     continue
-                # 성토요일 저녁의 로마서는 정과표 셋째 자리에, 전야의 복음서는 둘째 자리에 있다
-                if k == "gospel" and k not in box and "epistle" in box:
+                # 전야의 복음서는 정과표 둘째 자리에 있다
+                if k == "gospel" and k not in box and "epistle" not in alternates and not pick(e, "second", "day", "morning", "evening"):
                     k = "epistle"
-                if k == "epistle" and d["label"] == "고난주일 토요일":
-                    put(d, box, "gospel", row.pop(), f"{cycle}해 셋째")
                 put(d, box, k, row[0], f"{cycle}해 {k}")
-                spare += row[1:]
-            if spare and spare != box.get("alternates"):
-                box["alternates"] = spare
-                log.append(f"{d['label']} {cycle}해 대체: {d.get('alternates')} → {spare}")
-        if any("alternates" in b for b in d["readings"].values()):
-            d.pop("alternates", None)
-        elif d.get("alternates"):
-            log.append(f"?? 남은 대체 독서: {d['label']} {d['alternates']}")
+                if row[1:]:
+                    alternates[k] = row[1:]
+            for name, new in (("evening", evening), ("alternates", alternates)):
+                if new != box.get(name, {}):
+                    log.append(f"{d['label']} {cycle}해 {name}: {box.pop(name, None)} → {new}")
+                    if new:
+                        box[name] = new
 
     doc["source"] = "대한성공회 기도서 「성무일과 성서정과표」. 장절은 viamedia.anglican.kr을 따른다."
     PATH.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

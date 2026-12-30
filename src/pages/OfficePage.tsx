@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   OfficeView, defaultReadingMask, optionGroups, optionLabel, preferredOption,
-  readingChoices, secondOption, speechChunks, toggleReadingMask,
+  secondOption, speechChunks, toggleReadingMask,
 } from '../components/OfficeView'
 import { assignedCanticles, canticleLabel } from '../lib/canticles'
 import { collectChoices, isFeastDay } from '../lib/collects'
@@ -9,7 +9,7 @@ import { TtsBar } from '../components/TtsBar'
 import { formatKoreanDate } from '../components/DayHeader'
 import { officePrintTitle, printWithTitle } from '../lib/print'
 import type { ChurchDay } from '../lib/churchCalendar'
-import type { OfficeLectionary } from '../lib/lectionary'
+import { readingChoices, type OfficeLectionary } from '../lib/lectionary'
 import type { AppData } from '../lib/useApp'
 import type { OfficeDoc } from '../lib/types'
 

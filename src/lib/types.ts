@@ -20,18 +20,26 @@ export interface OfficeDoc {
   blocks: OfficeBlock[]
 }
 
+export type ReadingSlot = 'ot' | 'epistle' | 'gospel'
+
 export interface ReadingSet {
   ot?: string
   epistle?: string
   gospel?: string
   extra?: string[]
-  /** '또는'으로 함께 적힌 대체 독서 */
-  alternates?: string[]
+  /** 저녁기도에만 다르게 읽는 독서 (성금요일의 복음, 성토요일의 서신) */
+  evening?: Partial<Record<ReadingSlot, string>>
+  /** '또는'으로 함께 적힌 대체 독서. 갈음하는 독서의 자리에 둔다 */
+  alternates?: Partial<Record<ReadingSlot, string[]>>
 }
 
 export interface OfficeReadings {
   psalms?: string | null
   readings: string[]
+  /** 해에 따라 독서가 다른 경우 (고난주일 저녁) */
+  byYear?: Partial<Record<ReadingYear, string[]>>
+  /** 마지막 독서를 갈음하는 대체 독서 (부활주일 저녁) */
+  alternates?: string[]
 }
 
 export interface LectionaryDay {
@@ -47,7 +55,6 @@ export interface LectionaryDay {
   readings: Partial<Record<ReadingYear, ReadingSet>>
   /** 고난주일·부활주일·성탄주간 축일처럼 아침/저녁 독서가 따로 지정된 경우 */
   offices?: Partial<Record<'morning' | 'evening', OfficeReadings>>
-  alternates?: string[]
   notes?: string[]
 }
 
