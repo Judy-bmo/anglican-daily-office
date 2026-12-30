@@ -1,8 +1,20 @@
-import type { ChurchDay } from '../lib/churchCalendar'
+import { COLOR_NAMES, type ChurchDay } from '../lib/churchCalendar'
+import type { DayFeast } from '../lib/observance'
 import type { Feast } from '../lib/types'
 
 const RANK_LABEL: Record<Feast['rank'], string> = {
   principal: '대축일', major: '주요축일', feast: '축일', memorial: '기념일',
+  festival: '명절', sunday: '주일', ember: '사계재',
+}
+
+/** 옮기거나 밀린 축일에 덧붙이는 말 */
+function statusNote({ status, other }: DayFeast): string {
+  const date = other ? `${Number(other.slice(5, 7))}월 ${Number(other.slice(8))}일` : ''
+  if (status === 'moved_in') return `${date}에서 옮겨 지킵니다`
+  if (status === 'moved_out') return `${date}로 옮겨 지킵니다`
+  if (status === 'commemorated') return '오늘은 기억만 합니다'
+  if (status === 'omitted') return '올해는 생략합니다'
+  return ''
 }
 
 export function formatKoreanDate(iso: string): string {
@@ -11,7 +23,7 @@ export function formatKoreanDate(iso: string): string {
   return `${y}년 ${m}월 ${d}일 ${weekday}요일`
 }
 
-export function DayHeader({ day, feasts }: { day: ChurchDay; feasts: Feast[] }) {
+export function DayHeader({ day, feasts }: { day: ChurchDay; feasts: DayFeast[] }) {
   return (
     <header className="mb-8">
       <div className="flex items-center gap-2.5">
@@ -29,7 +41,11 @@ export function DayHeader({ day, feasts }: { day: ChurchDay; feasts: Feast[] }) 
 
       <p className="mt-1.5 text-sm" style={{ color: 'var(--ink-muted)' }}>
         {day.seasonName} · {day.colorName}
-        {day.alternateColor && <span style={{ color: 'var(--ink-faint)' }}> (장미색 가능)</span>}
+        {day.alternateColors.length > 0 && (
+          <span style={{ color: 'var(--ink-faint)' }}>
+            {' '}({day.alternateColors.map((c) => COLOR_NAMES[c]).join(', ')} 가능)
+          </span>
+        )}
         {' · '}{day.sundayCycle}해 / {day.weekdayCycle}해
       </p>
 
@@ -42,6 +58,9 @@ export function DayHeader({ day, feasts }: { day: ChurchDay; feasts: Feast[] }) 
                 style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
               >{RANK_LABEL[f.rank]}</span>
               {f.name}
+              {f.status !== 'kept' && (
+                <span className="ml-1.5" style={{ color: 'var(--ink-faint)' }}>{statusNote(f)}</span>
+              )}
             </li>
           ))}
         </ul>

@@ -7,6 +7,7 @@
  */
 import type { Canticle, CanticleRule } from './types'
 import type { ChurchDay } from './churchCalendar'
+import type { Observance } from './observance'
 
 const WEEKDAY: CanticleRule['day'][] = [
   'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
@@ -18,6 +19,20 @@ function seasonKey(day: ChurchDay): CanticleRule['season'] {
   if (day.season === 'lent' || day.season === 'holyweek') return 'lent'
   if (day.season === 'easter') return 'easter'
   return 'ordinary'
+}
+
+const MOVABLE_LORD = /^(승천일|성령강림주일|부활주일|그리스도의 성체일)$|삼위일체주일|주의 세례|왕이신 그리스도/
+
+/** 대축일과 주의 축일. 사도와 복음사가의 축일은 그 요일의 송가를 쓴다 */
+const isLordFeast = ({ day, official }: Observance) => (official ? !!official.lord : MOVABLE_LORD.test(day.name))
+
+/**
+ * 송가 배정표의 「대축일, 주의 축일」 항목을 쓰는가 (181쪽).
+ * 주일에는 주일 항목을 쓰고, 큰 축일의 전일 저녁에는 그 축일의 항목을 쓴다.
+ */
+export function usesFeastCanticles(today: Observance, eveOf?: Observance): boolean {
+  if (eveOf && isLordFeast(eveOf)) return true
+  return !today.day.isSunday && isLordFeast(today)
 }
 
 /**

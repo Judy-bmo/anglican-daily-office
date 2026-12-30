@@ -1,7 +1,7 @@
 import { DayHeader } from '../components/DayHeader'
-import type { ChurchDay } from '../lib/churchCalendar'
-import type { OfficeLectionary } from '../lib/lectionary'
-import type { Feast, OfficeId } from '../lib/types'
+import type { Daily } from '../lib/daily'
+import { psalmList, readingRows } from '../lib/lectionary'
+import type { OfficeId } from '../lib/types'
 
 const OFFICES: Array<{ id: OfficeId; title: string; when: string; note: string }> = [
   { id: 'morning', title: '아침기도', when: '아침', note: '성서정과에 따른 시편과 독서' },
@@ -11,9 +11,7 @@ const OFFICES: Array<{ id: OfficeId; title: string; when: string; note: string }
 ]
 
 interface Props {
-  day: ChurchDay
-  feasts: Feast[]
-  lectionary: OfficeLectionary | null
+  daily: Daily
   completed: Set<string>
   streak: number
   threshold: number
@@ -23,7 +21,8 @@ interface Props {
   isToday: boolean
 }
 
-export function TodayPage({ day, feasts, lectionary, completed, streak, threshold, onOpen, onShiftDay, onGuide, isToday }: Props) {
+export function TodayPage({ daily, completed, streak, threshold, onOpen, onShiftDay, onGuide, isToday }: Props) {
+  const { day, feasts, lectionary } = daily
   return (
     <div>
       <nav className="no-print mb-5 flex items-center justify-between text-sm">
@@ -78,24 +77,21 @@ export function TodayPage({ day, feasts, lectionary, completed, streak, threshol
             <div className="flex gap-3">
               <dt className="w-14 shrink-0" style={{ color: 'var(--ink-faint)' }}>시편</dt>
               <dd>
-                아침 {lectionary.morningPsalms.map((p) => p.number).join(', ') || '—'}
+                아침 {psalmList(lectionary.morningPsalms) || '—'}
                 <span style={{ color: 'var(--ink-faint)' }}> ✛ </span>
-                저녁 {lectionary.eveningPsalms.map((p) => p.number).join(', ') || '—'}
+                저녁 {psalmList(lectionary.eveningPsalms) || '—'}
               </dd>
             </div>
-            {(['ot', 'epistle', 'gospel'] as const).map((k) =>
-              lectionary.readings[k] ? (
-                <div className="flex gap-3" key={k}>
-                  <dt className="w-14 shrink-0" style={{ color: 'var(--ink-faint)' }}>
-                    {{ ot: '구약', epistle: '서신', gospel: '복음' }[k]}
-                  </dt>
-                  <dd>{lectionary.readings[k]}</dd>
-                </div>
-              ) : null,
-            )}
+            {readingRows(lectionary).map(([name, text]) => (
+              <div className="flex gap-3" key={name}>
+                <dt className="w-14 shrink-0" style={{ color: 'var(--ink-faint)' }}>{name}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
           </dl>
           <p className="mt-3 text-xs" style={{ color: 'var(--ink-faint)' }}>
             기도서 {lectionary.day.page}쪽 「{lectionary.day.label}」
+            {lectionary.eve && ` · 저녁 「${lectionary.eve.label}」`}
           </p>
         </section>
       )}

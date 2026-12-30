@@ -20,12 +20,12 @@ function allRefs(): string[] {
   for (const d of days) {
     for (const set of Object.values(d.readings)) {
       for (const [k, v] of Object.entries(set)) {
-        if (k === 'extra' || k === 'alternates') { out.push(...(v as string[])); continue }
-        if (typeof v === 'string') out.push(v)
+        if (k === 'extra') out.push(...(v as string[]))
+        else if (typeof v === 'string') out.push(v)
+        else out.push(...Object.values(v as Record<string, string | string[]>).flat())
       }
     }
-    for (const o of Object.values(d.offices ?? {})) out.push(...o.readings)
-    out.push(...(d.alternates ?? []))
+    for (const o of Object.values(d.offices ?? {})) out.push(...o.readings, ...Object.values(o.byYear ?? {}).flat(), ...(o.alternates ?? []))
   }
   return out
 }

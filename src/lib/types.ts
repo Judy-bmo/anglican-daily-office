@@ -1,3 +1,4 @@
+import type { LiturgicalColor } from './churchCalendar'
 export type OfficeId = 'morning' | 'noon' | 'evening' | 'night'
 export type ReadingYear = '1' | '2' | 'both'
 
@@ -20,18 +21,26 @@ export interface OfficeDoc {
   blocks: OfficeBlock[]
 }
 
+export type ReadingSlot = 'ot' | 'epistle' | 'gospel'
+
 export interface ReadingSet {
   ot?: string
   epistle?: string
   gospel?: string
   extra?: string[]
-  /** '또는'으로 함께 적힌 대체 독서 */
-  alternates?: string[]
+  /** 저녁기도에만 다르게 읽는 독서 (성금요일의 복음, 성토요일의 서신) */
+  evening?: Partial<Record<ReadingSlot, string>>
+  /** '또는'으로 함께 적힌 대체 독서. 갈음하는 독서의 자리에 둔다 */
+  alternates?: Partial<Record<ReadingSlot, string[]>>
 }
 
 export interface OfficeReadings {
   psalms?: string | null
   readings: string[]
+  /** 해에 따라 독서가 다른 경우 (고난주일 저녁) */
+  byYear?: Partial<Record<ReadingYear, string[]>>
+  /** 마지막 독서를 갈음하는 대체 독서 (부활주일 저녁) */
+  alternates?: string[]
 }
 
 export interface LectionaryDay {
@@ -47,7 +56,6 @@ export interface LectionaryDay {
   readings: Partial<Record<ReadingYear, ReadingSet>>
   /** 고난주일·부활주일·성탄주간 축일처럼 아침/저녁 독서가 따로 지정된 경우 */
   offices?: Partial<Record<'morning' | 'evening', OfficeReadings>>
-  alternates?: string[]
   notes?: string[]
 }
 
@@ -66,7 +74,8 @@ export interface Psalm {
   gloria: string | null
 }
 
-export type FeastRank = 'principal' | 'major' | 'feast' | 'memorial'
+/** 대축일 · 주요축일 · 축일 · 기념일, 그리고 명절 · 특별한 주일 · 사계재 */
+export type FeastRank = 'principal' | 'major' | 'feast' | 'memorial' | 'festival' | 'sunday' | 'ember'
 
 export interface Feast {
   month: number
@@ -74,7 +83,32 @@ export interface Feast {
   dayEnd?: number
   name: string
   rank: FeastRank
-  page: number
+  /** 월별 축일표의 쪽. 해마다 날짜가 바뀌는 날에는 없을 수 있다 */
+  page?: number
+  /** 겹칠 때의 앞뒤. 작을수록 앞선다 (observance.ts) */
+  order: number
+  /** 앞서는 날과 겹치면 다음 날로 옮겨 지킨다 */
+  moves?: boolean
+  /** 제 본기도가 있다 */
+  proper?: boolean
+  color?: LiturgicalColor
+  /** 대신 쓸 수 있는 색 — 성모 축일의 청색 */
+  altColors?: LiturgicalColor[]
+  /** 그날을 차지해도 절기색과 그 주간의 기도를 그대로 쓴다 (삼일절, 병자를 위한 기도일) */
+  keepsColor?: boolean
+  /** 송가 배정표의 「대축일, 주의 축일」에 드는 날 */
+  lord?: boolean
+  /** 해마다 날짜가 바뀐다 */
+  movable?: boolean
+}
+
+/** 축일표(feasts.json) */
+export interface FeastCalendar {
+  feasts: Feast[]
+  /** 규칙으로 날짜를 셈하는 날 — 설, 추석, 사계재, 추수감사주일 들 */
+  movable: Array<Omit<Feast, 'month' | 'day'> & { rule: string }>
+  /** 음력 날짜의 양력 — 해 → { '1-1': '02-07' } */
+  lunar: Record<string, Record<string, string>>
 }
 
 export interface BibleBook {
@@ -132,10 +166,15 @@ export interface CanticleRule {
 
 /** 축일 본기도 (기도서 85~100쪽) */
 export interface FeastCollect {
-  month: number
-  day: number
+  /** 날짜가 붙박인 축일만 갖는다. 설·추석처럼 바뀌는 날은 이름으로 찾는다 */
+  month?: number
+  day?: number
+  /** 이름과 표제가 다를 때 — 「성직자의 성소를 위한 춘계재」 */
+  title?: string
+  /** 요일마다 기도가 다른 사계재 — 3 수요일, 5 금요일, 6 토요일 */
+  weekday?: number
   name: string
-  page: number
+  page?: number
   rubric: string | null
   text: string
   /** 같은 날 다른 축일이 앞선다 (노동자의 날, 광복절) */

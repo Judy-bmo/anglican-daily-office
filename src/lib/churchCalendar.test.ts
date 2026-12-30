@@ -127,7 +127,7 @@ describe('절기 판정', () => {
     expect(describeDay('2026-02-18').color).toBe('violet')  // 재의 수요일
     expect(describeDay('2026-08-29').color).toBe('green')   // 연중 평일
     expect(describeDay('2026-03-29').color).toBe('red')     // 고난주일(성주간)
-    expect(describeDay('2025-12-14').alternateColor).toBe('rose') // 대림 3주일
+    expect(describeDay('2025-12-14').alternateColors).toEqual(['rose', 'blue']) // 대림 3주일
   })
 
   it('예시 날짜 — 2026년 8월 29일', () => {

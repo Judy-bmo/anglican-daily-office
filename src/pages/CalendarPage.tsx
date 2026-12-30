@@ -1,21 +1,33 @@
 import { useMemo, useRef, useState } from 'react'
 import {
-  addDays, describeDay, isoDate, liturgicalYearStart, parseIso,
+  addDays, isoDate, liturgicalYearStart, parseIso,
   sundayCycleOf, utc, weekdayCycleOf,
 } from '../lib/churchCalendar'
-import { resolveLectionary } from '../lib/lectionary'
+import { resolveDaily, type Daily } from '../lib/daily'
+import { psalmList, readingRows, type OfficeLectionary } from '../lib/lectionary'
+import type { DayFeast } from '../lib/observance'
 import { SEASON_COLORS } from '../lib/theme'
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토']
 
-/** 열 머리글이나 옆칸에 요일이 이미 있으므로 덜어 낸다 — "연중 18주 월요일" → "연중 18주" */
-const stripWeekday = (name: string) => name.replace(/\s*[월화수목금토]요일$/, '')
+/** 열 머리글이나 옆칸에 요일이 이미 있으므로 덜어 낸다 — "연중 18주 월요일" → "연중 18주". "성 토요일"은 그날의 이름이다 */
+const stripWeekday = (name: string) => (name === '성 토요일' ? name : name.replace(/\s*[월화수목금토]요일$/, ''))
 
 /** 같은 주인지 견주는 열쇠 — "연중 18주일"과 "연중 18주 월요일"은 같은 주다 */
 const weekKey = (name: string) => stripWeekday(name).replace(/주일$/, '주')
 import { monthPrintTitle, printWithTitle } from '../lib/print'
 import type { AppData } from '../lib/useApp'
-import type { Feast } from '../lib/types'
+
+/** 목록 한 줄에 적는 독서. 아침, 저녁, 전일로 나뉘는 것만 이름을 붙인다 */
+const listReadings = (lect: OfficeLectionary) => {
+  const rows = readingRows(lect)
+  const daily = rows.filter(([name]) => !/아침|저녁|전일/.test(name)).map(([, text]) => text)
+  const named = rows.filter(([name]) => /아침|저녁|전일/.test(name)).map(([name, text]) => `${name} ${text}`)
+  return [daily.join(' / '), ...named].filter(Boolean).join(' · ')
+}
+
+const isBig = (f?: DayFeast) => f?.rank === 'principal' || f?.rank === 'major' || f?.rank === 'festival'
+const originDay = (f: DayFeast) => Number(f.other!.slice(8))
 
 interface Props {
   date: string
@@ -29,36 +41,33 @@ export function CalendarPage({ date, data, onPick }: Props) {
   const [mode, setMode] = useState<'grid' | 'list'>('grid')
   const [year, month] = cursor.split('-').map(Number)
 
+  /** 그 달의 하루하루 — 옮긴 축일과 전례색까지 정한 것 */
   const days = useMemo(() => {
     const first = utc(year, month, 1)
     const last = new Date(Date.UTC(year, month, 0))
-    const out: Array<{ iso: string; day: ReturnType<typeof describeDay> }> = []
-    for (let d = first; d <= last; d = addDays(d, 1)) out.push({ iso: isoDate(d), day: describeDay(d) })
+    const out: Array<Daily & { iso: string }> = []
+    for (let d = first; d <= last; d = addDays(d, 1)) out.push({ iso: isoDate(d), ...resolveDaily(data, isoDate(d)) })
     return out
-  }, [year, month])
+  }, [year, month, data])
 
-  const selected = useMemo(() => describeDay(date), [date])
+  const selected = useMemo(() => resolveDaily(data, date), [data, date])
 
-  /** 날짜 → 그날의 가장 높은 등급 축일 */
+  /** 날짜 → 달력에 적을 축일. 옮겨 간 축일은 옮긴 날에 적는다 */
   const feastByDay = useMemo(() => {
-    const order: Record<Feast['rank'], number> = { principal: 3, major: 2, feast: 1, memorial: 0 }
-    const m = new Map<number, Feast>()
-    for (const f of data.feasts) {
-      if (f.month !== month) continue
-      for (let d = f.day; d <= (f.dayEnd ?? f.day); d++) {
-        const cur = m.get(d)
-        if (!cur || order[f.rank] > order[cur.rank]) m.set(d, f)
-      }
+    const m = new Map<number, DayFeast>()
+    for (const { iso, official, feasts } of days) {
+      const f = official ?? feasts.find((x) => x.status !== 'moved_out' && x.status !== 'omitted')
+      if (f) m.set(Number(iso.slice(8)), f)
     }
     return m
-  }, [data.feasts, month])
+  }, [days])
 
   /** 목록에 적어 줄 이번 달 대축일·주요축일 */
   const monthFeasts = useMemo(
-    () => data.feasts
-      .filter((f) => f.month === month && (f.rank === 'principal' || f.rank === 'major'))
-      .sort((a, b) => a.day - b.day),
-    [data.feasts, month],
+    () => days.flatMap(({ iso, feasts }) => feasts
+      .filter((f) => isBig(f) && f.status !== 'moved_out')
+      .map((f) => ({ ...f, day: Number(iso.slice(8)) }))),
+    [days],
   )
 
   const shiftMonth = (delta: number) => {
@@ -143,7 +152,7 @@ export function CalendarPage({ date, data, onPick }: Props) {
               const dd = Number(iso.slice(8))
               const feast = feastByDay.get(dd)
               // 대축일·주요축일은 점을 키우고 날짜를 굵게 해 눈에 띄게 한다
-              const big = feast?.rank === 'principal' || feast?.rank === 'major'
+              const big = isBig(feast)
               return (
                 <button
                   key={iso}
@@ -182,8 +191,7 @@ export function CalendarPage({ date, data, onPick }: Props) {
         </>
       ) : (
         <ul className="space-y-4">
-          {days.map(({ iso, day }) => {
-            const lect = resolveLectionary(day, data.lectionary)
+          {days.map(({ iso, day, lectionary: lect }) => {
             return (
               <li key={iso} className="office-section border-b pb-3" style={{ borderColor: 'var(--rule)' }}>
                 <button className="text-left" onClick={() => onPick(iso)}>
@@ -194,11 +202,11 @@ export function CalendarPage({ date, data, onPick }: Props) {
                 </button>
                 {lect && (
                   <p className="mt-1 text-sm" style={{ color: 'var(--ink-muted)' }}>
-                    시편 {lect.morningPsalms.map((p) => p.number).join(', ')}
+                    시편 {psalmList(lect.morningPsalms)}
                     <span style={{ color: 'var(--ink-faint)' }}> ✛ </span>
-                    {lect.eveningPsalms.map((p) => p.number).join(', ')}
+                    {psalmList(lect.eveningPsalms)}
                     {' · '}
-                    {[lect.readings.ot, lect.readings.epistle, lect.readings.gospel].filter(Boolean).join(' / ')}
+                    {listReadings(lect)}
                   </p>
                 )}
               </li>
@@ -208,7 +216,7 @@ export function CalendarPage({ date, data, onPick }: Props) {
       )}
 
       <p className="mt-6 text-sm" style={{ color: 'var(--ink-muted)' }}>
-        고른 날: {date} · {selected.name}
+        고른 날: {date} · {selected.day.name}
         {selectedFeast && (
           <span style={{ color: 'var(--feast-strong)' }}> · {selectedFeast.name}</span>
         )}
@@ -224,7 +232,7 @@ export function CalendarPage({ date, data, onPick }: Props) {
       {mode === 'grid' && (
         <section className="mt-6 border-t pt-4" style={{ borderColor: 'var(--rule)' }}>
           <p className="mb-3 text-xs" style={{ color: 'var(--ink-faint)' }}>
-            날짜 아래 점은 그날의 절기색입니다. 축일은 예로부터 붉은 글씨로 적었기에
+            날짜 아래 점은 그날의 전례색입니다. 축일은 예로부터 붉은 글씨로 적었기에
             같은 방식으로 표시했고, 대축일·주요축일은 더 짙고 굵게 적었습니다.
           </p>
           {monthFeasts.length > 0 && (
@@ -235,7 +243,12 @@ export function CalendarPage({ date, data, onPick }: Props) {
                     className="shrink-0 tabular-nums"
                     style={{ color: 'var(--feast-strong)', fontWeight: 600, minWidth: '2.4rem' }}
                   >{f.day}일</span>
-                  <span>{f.name}</span>
+                  <span>
+                    {f.name}
+                    {f.other && (
+                      <span style={{ color: 'var(--ink-faint)' }}> {f.month}월 {originDay(f)}일에서 옮김</span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -249,11 +262,11 @@ export function CalendarPage({ date, data, onPick }: Props) {
         <div className="month-head">
           <h1 className="month-title">{year}년 {month}월 성무일과 독서</h1>
           <p className="month-legend">
-            <b>시</b> 시편(아침 ✛ 저녁) · <b>구</b> 구약 · <b>서</b> 서신 · <b>복</b> 복음
+            <b>시</b> 시편(아침 ✛ 저녁) · <b>구</b> 구약 · <b>서</b> 서신 · <b>복</b> 복음 · <b>아</b> 아침 · <b>저</b> 저녁 · <b>전</b> 전일 저녁
             <span className="bar">│</span>
             평일 독서 <b>{cycle.sunday}해 / {cycle.weekday}해</b>
             <span className="bar">│</span>
-            왼쪽 띠는 절기색 · 붉은 글씨는 대축일·주요축일
+            왼쪽 띠는 전례색 · 붉은 글씨는 대축일·주요축일
           </p>
         </div>
         {mode === 'grid' ? (<>
@@ -266,22 +279,17 @@ export function CalendarPage({ date, data, onPick }: Props) {
               <tr key={wi}>
                 {week.map((cell, ci) => {
                   if (!cell) return <td key={ci} className="empty" />
-                  const lect = resolveLectionary(cell.day, data.lectionary)
-                  const [, mm, dd] = cell.iso.split('-').map(Number)
-                  const feast = data.feasts.find(
-                    (f) => f.month === mm && f.day === dd && f.rank !== 'memorial',
-                  )
-                  const majorFeast = feast?.rank === 'principal' || feast?.rank === 'major'
+                  const lect = cell.lectionary
+                  const dd = Number(cell.iso.slice(8))
+                  const cellFeast = feastByDay.get(dd)
+                  const feast = cellFeast?.rank === 'memorial' ? undefined : cellFeast
+                  const majorFeast = isBig(feast)
                   // 한 줄은 곧 한 주이므로 절기 이름을 일곱 번 되풀이할 까닭이 없다.
                   // 왼쪽 칸과 달라질 때만 적어 준다 (성탄 무렵처럼 주 안에서 바뀌는 때도 있다).
                   const season = stripWeekday(cell.day.name)
                   const prev = ci > 0 ? week[ci - 1] : null
                   const showSeason = !prev || weekKey(prev.day.name) !== weekKey(cell.day.name)
-                  const readings: Array<[string, string | undefined]> = [
-                    ['구', lect?.readings.ot],
-                    ['서', lect?.readings.epistle],
-                    ['복', lect?.readings.gospel],
-                  ]
+                  const readings = readingRows(lect)
                   return (
                     <td
                       key={ci}
@@ -304,14 +312,14 @@ export function CalendarPage({ date, data, onPick }: Props) {
                           <div className="cell-line cell-psalms">
                             <span className="tag">시</span>
                             <span className="ref">
-                              {lect.morningPsalms.map((p) => p.number).join(', ')}
+                              {psalmList(lect.morningPsalms)}
                               {' ✛ '}
-                              {lect.eveningPsalms.map((p) => p.number).join(', ')}
+                              {psalmList(lect.eveningPsalms)}
                             </span>
                           </div>
-                          {readings.map(([tag, ref]) => ref && (
-                            <div className="cell-line" key={tag}>
-                              <span className="tag">{tag}</span>
+                          {readings.map(([name, ref]) => (
+                            <div className="cell-line" key={name}>
+                              <span className="tag">{name[0]}</span>
                               <span className="ref">{ref}</span>
                             </div>
                           ))}
@@ -326,16 +334,11 @@ export function CalendarPage({ date, data, onPick }: Props) {
         </table>
         </>) : (<>
         <div className="month-list">
-          {days.map(({ iso, day }) => {
-            const lect = resolveLectionary(day, data.lectionary)
+          {days.map(({ iso, day, lectionary: lect }) => {
             const dd = Number(iso.slice(8))
             const feast = feastByDay.get(dd)
-            const majorFeast = feast?.rank === 'principal' || feast?.rank === 'major'
-            const readings: Array<[string, string | undefined]> = [
-              ['구', lect?.readings.ot],
-              ['서', lect?.readings.epistle],
-              ['복', lect?.readings.gospel],
-            ]
+            const majorFeast = isBig(feast)
+            const readings = readingRows(lect)
             return (
               <div
                 key={iso}
@@ -358,14 +361,14 @@ export function CalendarPage({ date, data, onPick }: Props) {
                     <div className="cell-line cell-psalms">
                       <span className="tag">시</span>
                       <span className="ref">
-                        {lect.morningPsalms.map((ps) => ps.number).join(', ')}
+                        {psalmList(lect.morningPsalms)}
                         {' ✛ '}
-                        {lect.eveningPsalms.map((ps) => ps.number).join(', ')}
+                        {psalmList(lect.eveningPsalms)}
                       </span>
                     </div>
-                    {readings.map(([tag, ref]) => ref && (
-                      <div className="cell-line" key={tag}>
-                        <span className="tag">{tag}</span>
+                    {readings.map(([name, ref]) => (
+                      <div className="cell-line" key={name}>
+                        <span className="tag">{name[0]}</span>
                         <span className="ref">{ref}</span>
                       </div>
                     ))}

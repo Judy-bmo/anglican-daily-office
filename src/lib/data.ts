@@ -1,6 +1,6 @@
 /** 정적 데이터 로더 — 한 번 받아 두고 재사용한다(오프라인 캐시는 서비스워커가 담당). */
 import type {
-  BibleBook, BibleChapter, Canticle, CanticleRule, CollectDay, CommonCollect, Feast, FeastCollect, LectionaryDay,
+  BibleBook, BibleChapter, Canticle, CanticleRule, CollectDay, CommonCollect, FeastCalendar, FeastCollect, LectionaryDay,
   OfficeDoc, Psalm,
 } from './types'
 
@@ -38,7 +38,7 @@ export const loadFeastCollects = () =>
   load<{ feasts: FeastCollect[]; commons: CommonCollect[] }>('feast-collects.json')
 
 export const loadFeasts = () =>
-  load<{ feasts: Feast[]; notes: Array<{ month: number; text: string }> }>('feasts.json')
+  load<FeastCalendar>('feasts.json')
 
 export const loadBibleBooks = () => load<BibleBook[]>('bible-books.json')
 
